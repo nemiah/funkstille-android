@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.Funkstille" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/funkstille_green</item>
+    </style>
+</resources>

@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            android:paddingBottom="16dp" />
+
+        <!-- ============ Pairing ============ -->
+        <LinearLayout
+            android:id="@+id/pairBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="visible">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/pair_hint"
+                android:paddingBottom="16dp" />
+
+            <EditText
+                android:id="@+id/inputCode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/pair_code_hint"
+                android:inputType="number"
+                android:maxLength="6"
+                android:importantForAutofill="no" />
+
+            <EditText
+                android:id="@+id/inputDeviceName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/pair_device_name"
+                android:inputType="textCapWords"
+                android:importantForAutofill="no" />
+
+            <Button
+                android:id="@+id/buttonPair"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/pair_button" />
+
+            <TextView
+                android:id="@+id/pairError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@android:color/holo_red_dark"
+                android:paddingTop="8dp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- ============ Status ============ -->
+        <LinearLayout
+            android:id="@+id/statusBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/statusTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/status_title"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:paddingBottom="8dp" />
+
+            <TextView
+                android:id="@+id/statusDevice"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="4dp" />
+
+            <TextView
+                android:id="@+id/statusPolicy"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="4dp" />
+
+            <TextView
+                android:id="@+id/statusCounters"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="4dp" />
+
+            <TextView
+                android:id="@+id/statusSync"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="16dp" />
+
+            <Button
+                android:id="@+id/buttonSync"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/manual_sync" />
+
+            <Button
+                android:id="@+id/buttonGate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/gate_open_button" />
+        </LinearLayout>
+
+        <!-- ============ Setup & protection (PARENTS ONLY — behind the PIN gate) ============ -->
+        <LinearLayout
+            android:id="@+id/setupCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/setupTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/setup_title"
+                android:textStyle="bold"
+                android:paddingTop="24dp" />
+
+            <Button
+                android:id="@+id/buttonAdmin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/admin_button" />
+            <Button
+                android:id="@+id/buttonBattery"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/battery_button" />
+            <Button
+                android:id="@+id/buttonNotifAccess"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/notif_access_button" />
+            <Button
+                android:id="@+id/buttonAccessibility"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/acc_button" />
+            <Button
+                android:id="@+id/buttonOverlayPerm"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/overlay_perm_button" />
+            <Button
+                android:id="@+id/buttonUsageAccess"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/usage_access_button" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

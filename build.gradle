@@ -1,0 +1,5 @@
+// Top-level build file — versions matched to what already builds on this machine (fheMEAndroid)
+// AGP 9 has built-in Kotlin support; no separate Kotlin plugin needed.
+plugins {
+    id 'com.android.application' version '9.5.3' apply false
+}

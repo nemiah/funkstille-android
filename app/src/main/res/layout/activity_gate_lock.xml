@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/funkstille_dark"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="40dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="🛡️"
+        android:textSize="72sp"
+        android:paddingBottom="16dp" />
+
+    <TextView
+        android:id="@+id/gateWallTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/gate_wall_title"
+        android:textColor="#FFFFFF"
+        android:textSize="28sp"
+        android:textStyle="bold"
+        android:paddingBottom="10dp" />
+
+    <TextView
+        android:id="@+id/gateWallSubtitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/gate_wall_subtitle"
+        android:textColor="#8B93A7"
+        android:textSize="16sp"
+        android:paddingBottom="24dp" />
+
+    <TextView
+        android:id="@+id/gateWallInfo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="#4ADE80"
+        android:textSize="14sp"
+        android:paddingBottom="24dp" />
+
+    <EditText
+        android:id="@+id/gateWallInput"
+        android:layout_width="220dp"
+        android:layout_height="wrap_content"
+        android:inputType="numberPassword"
+        android:hint="@string/gate_hint"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#5A6272"
+        android:textSize="22sp"
+        android:gravity="center"
+        android:paddingBottom="16dp" />
+
+    <Button
+        android:id="@+id/gateWallButton"
+        android:layout_width="220dp"
+        android:layout_height="wrap_content"
+        android:text="@android:string/ok" />
+</LinearLayout>

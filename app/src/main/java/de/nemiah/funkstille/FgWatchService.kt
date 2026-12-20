@@ -1,0 +1,53 @@
+package de.nemiah.funkstille
+
+import android.accessibilityservice.AccessibilityService
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityEvent
+
+/**
+ * Single-purpose accessibility service: observes window-state changes to know
+ * which app is in the foreground — the one reliable, OEM-independent signal.
+ * No window content is read; this is a usage-monitoring tool (per the Play
+ * policy declaration — irrelevant for sideloaded builds).
+ */
+class FgWatchService : AccessibilityService() {
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        ForegroundState.serviceConnected = true
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        val pkg = event.packageName?.toString() ?: return
+        if (pkg == packageName) return
+        if (pkg == "com.android.systemui") return
+        if (pkg == "com.android.settings") maybeReportSettings()
+        ForegroundState.packageName = pkg
+    }
+
+    /** A kid digging through system settings is the precondition for every
+     *  standard-tier bypass — the parent feed should know about it. */
+    private fun maybeReportSettings() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastSettingsEvent < 15 * 60_000L) return
+        lastSettingsEvent = now
+        Thread {
+            PbApi.postEvent("tamper", "Systemeinstellungen geöffnet")
+        }.start()
+    }
+
+    override fun onInterrupt() {}
+}
+
+/** Shared foreground knowledge; read by the SyncService watcher loop. */
+object ForegroundState {
+    @Volatile
+    var packageName: String? = null
+
+    @Volatile
+    var serviceConnected: Boolean = false
+}
+
+/** Companion for FgWatchService rate limiting. */
+private var lastSettingsEvent = 0L

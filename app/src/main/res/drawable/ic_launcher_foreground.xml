@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!--
+        Funkstille launcher glyph: silent speaker.
+        Speaker (white) + two sound waves (white, softer) with a bold
+        green slash through the waves — "hier wird es still".
+        All geometry stays inside the adaptive-icon safe zone (21..87).
+    -->
+
+    <!-- speaker body + cone -->
+    <path
+        android:pathData="M36,47 h6 l10,-9 v32 l-10,-9 h-6 z"
+        android:fillColor="#FFFFFF" />
+
+    <!-- sound waves -->
+    <path
+        android:pathData="M58,48 a9,9 0 0 1 0,12"
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.55"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M64,41 a16,16 0 0 1 0,26"
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.55"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+
+    <!-- the silence slash through the waves -->
+    <path
+        android:pathData="M54,68 L74,42"
+        android:strokeColor="#4ADE80"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+</vector>
