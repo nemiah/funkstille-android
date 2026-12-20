@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- deep forest gradient: dim teal-green glow top-left into near-black
+         bottom-right — the Funkstille dark theme with depth -->
+    <gradient
+        android:angle="315"
+        android:type="linear"
+        android:startColor="#14382A"
+        android:centerColor="#0E251B"
+        android:endColor="#050F0C" />
+</shape>

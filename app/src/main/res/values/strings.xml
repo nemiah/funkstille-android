@@ -28,6 +28,7 @@
     <string name="block_title_remote">Gerät gesperrt</string>
     <string name="block_subtitle_remote">Von der Elternkonsole ausgesperrt — ein Elternteil kann es freischalten.</string>
     <string name="block_info">Übrig heute: %1$d Min Bildschirm · %2$d Min Musik</string>
+    <string name="minutes_fmt">%1$d Min</string>
 
     <!-- Setup card -->
     <string name="setup_title">Einrichtung &amp; Schutz</string>
@@ -44,8 +45,8 @@
     <string name="gate_wall_title">Geräteschutz</string>
     <string name="gate_wall_subtitle">Eltern-PIN erforderlich, um die Deaktivierung fortzusetzen.</string>
     <string name="gate_wall_wait">Zu viele Fehlversuche — erneut in %1$d s</string>
-    <string name="protect_title">🔒 Geschützter Bereich</string>
-    <string name="protect_subtitle">Einstellungen, Deinstallieren und Geräteschutz sind nur mit einem Elternteil möglich.</string>
+    <string name="protect_title">🔒 Einstellungen gesperrt</string>
+    <string name="protect_subtitle">Systemeinstellungen, Deinstallieren und Geräteschutz sind gesperrt.\n\nElternteil: für eine 10-minütige Freigabe die Eltern-PIN eingeben.\nKind: ⊙ Home drücken, um zur Startseite zurückzukehren.</string>
     <string name="protect_pin_ok">OK</string>
     <string name="gate_action_settings_grace">⚙️ Einstellungen erlauben (10 Min)</string>
     <string name="gate_settings_toast">Systemeinstellungen für 10 Minuten nutzbar</string>
@@ -65,4 +66,21 @@
     <string name="acc_ok">Nutzungsüberwachung aktiv ✓</string>
     <string name="overlay_perm_button">„Über anderen Apps“ aktivieren…</string>
     <string name="overlay_perm_ok">Über-andere-Apps aktiv ✓ (zuverlässige Sperr-Anzeige)</string>
+
+    <!-- extracted on-device UI strings -->
+    <string name="toast_paired">✓ Gekoppelt als %1$s</string>
+    <string name="generic_active">aktiv</string>
+    <string name="policy_not_synced">Richtlinie noch nicht synchronisiert.</string>
+    <string name="policy_summary">Bildschirm %1$d Min/Tag (Reset %2$s) · Musik %3$d Min/Tag (Reset %4$s) · Richtlinie v%5$d</string>
+    <string name="status_counters">Bildschirm übrig: %1$d Min · Musik übrig: %2$d Min</string>
+    <string name="status_paused_suffix"> · ⏸️ Pause noch %1$d Min</string>
+    <string name="last_sync">Letzter Sync: %1$s</string>
+    <string name="syncing">Synchronisiere…</string>
+    <string name="admin_add_explanation">Aktiviere den Geräteschutz, damit Funkstille nicht einfach deinstalliert werden kann.</string>
+    <string name="failed_fmt">Fehlgeschlagen: %1$s</string>
+    <string name="notif_locked">🔒 Gerät von der Konsole gesperrt</string>
+    <string name="notif_paused">⏸️ Pause aktiv — noch %1$d Min</string>
+    <string name="notif_block_until">⏰ %1$s bis %2$s</string>
+    <string name="notif_screen_left">Bildschirm %1$d Min übrig</string>
+    <string name="notif_music_left"> · Musik %1$d Min</string>
 </resources>

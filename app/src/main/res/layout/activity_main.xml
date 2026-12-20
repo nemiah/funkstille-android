@@ -7,6 +7,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
+        android:background="@drawable/bg_gradient"
         android:padding="24dp">
 
         <TextView
@@ -71,6 +72,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
+            android:background="@drawable/card_bg"
+            android:padding="18dp"
             android:visibility="gone">
 
             <TextView
@@ -80,7 +83,7 @@
                 android:text="@string/status_title"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:paddingBottom="8dp" />
+                android:paddingBottom="10dp" />
 
             <TextView
                 android:id="@+id/statusDevice"
@@ -92,19 +95,80 @@
                 android:id="@+id/statusPolicy"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingBottom="4dp" />
+                android:paddingBottom="12dp" />
+
+            <!-- budget bars: screen (green) & music (blue) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingBottom="10dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="📱"
+                    android:textSize="16sp"
+                    android:paddingEnd="10dp" />
+
+                <de.nemiah.funkstille.BudgetBar
+                    android:id="@+id/barScreen"
+                    android:layout_width="0dp"
+                    android:layout_height="20dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/barScreenMinutes"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="10dp"
+                    android:textColor="#4ADE80"
+                    android:textStyle="bold"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingBottom="6dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🎵"
+                    android:textSize="16sp"
+                    android:paddingEnd="10dp" />
+
+                <de.nemiah.funkstille.BudgetBar
+                    android:id="@+id/barMusic"
+                    android:layout_width="0dp"
+                    android:layout_height="20dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/barMusicMinutes"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="10dp"
+                    android:textColor="#38BDF8"
+                    android:textStyle="bold"
+                    android:textSize="13sp" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/statusCounters"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingBottom="4dp" />
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/statusSync"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingBottom="16dp" />
+                android:paddingBottom="14dp" />
 
             <Button
                 android:id="@+id/buttonSync"
@@ -125,6 +189,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
+            android:background="@drawable/card_bg"
+            android:padding="18dp"
+            android:layout_marginTop="16dp"
             android:visibility="gone">
 
             <TextView

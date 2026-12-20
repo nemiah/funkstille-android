@@ -1,5 +1,13 @@
 <resources>
-    <style name="Theme.Funkstille" parent="Theme.Material3.DayNight.NoActionBar">
+    <!-- Funkstille is a dark app by design (the block wall, the console and
+         the icon all live on deep forest green). Force a dark base theme so
+         default text/buttons are light regardless of the system day/night
+         mode — otherwise light-mode phones render black-on-gradient text and
+         a white window edge below short layouts. -->
+    <style name="Theme.Funkstille" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/funkstille_green</item>
+        <item name="android:windowBackground">@drawable/bg_gradient</item>
+        <item name="android:statusBarColor">#0E251B</item>
+        <item name="android:navigationBarColor">#0E251B</item>
     </style>
 </resources>

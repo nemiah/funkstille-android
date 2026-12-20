@@ -213,7 +213,11 @@ class MainActivity : AppCompatActivity() {
                     Store.deviceId = result.deviceId
                     Store.deviceName = result.deviceName
                     SyncService.start(this@MainActivity)
-                    Toast.makeText(this@MainActivity, "✓ Gekoppelt als ${result.deviceName}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.toast_paired, result.deviceName),
+                        Toast.LENGTH_LONG,
+                    ).show()
                     renderState()
                 }
             }
@@ -348,7 +352,7 @@ class MainActivity : AppCompatActivity() {
                     scope.launch(Dispatchers.IO) { PbApi.updateProtectionTier("standard") }
                     Toast.makeText(this, R.string.gate_released_toast, Toast.LENGTH_LONG).show()
                 } catch (t: Throwable) {
-                    Toast.makeText(this, "Fehlgeschlagen: ${t.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, getString(R.string.failed_fmt, "" + t.message), Toast.LENGTH_LONG).show()
                 }
                 d.dismiss()
             }
@@ -381,7 +385,7 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.admin_ok, Toast.LENGTH_SHORT).show()
             if (dpm.isDeviceOwnerApp(packageName)) {
                 Store.remoteLocked = Store.remoteLocked // touch: keep state; owner tier active
-                Toast.makeText(this, "🔒 Locked-down (Device Owner) aktiv", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "🔒 Locked-down (Device Owner) " + getString(R.string.generic_active), Toast.LENGTH_LONG).show()
             }
             return
         }
@@ -391,7 +395,7 @@ class MainActivity : AppCompatActivity() {
             .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, next)
             .putExtra(
                 DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                "Aktiviere den Geräteschutz, damit Funkstille nicht einfach deinstalliert werden kann.",
+                getString(R.string.admin_add_explanation),
             )
         startActivity(intent)
     }
@@ -438,21 +442,27 @@ class MainActivity : AppCompatActivity() {
         statusDevice.text = "${getString(R.string.paired_as)}: ${Store.deviceName}"
 
         val policy = Policy.cached()
-        statusPolicy.text = policy?.summary()
-            ?: "Richtlinie noch nicht synchronisiert."
+        statusPolicy.text = policy?.summary(this)
+            ?: getString(R.string.policy_not_synced)
 
         Engine.loadCounters()
+        BudgetUi.fill(this, findViewById(R.id.statusBox))
+        // the counters line only appears during a pause — budgets live in the
+        // bars now (screen green, music blue)
+        statusCounters.visibility = if (Engine.paused()) TextView.VISIBLE else TextView.GONE
         statusCounters.text =
-            "Bildschirm übrig: ${Engine.screenRemainingMin().coerceAtLeast(0)} Min · " +
-                "Musik übrig: ${Engine.musicRemainingMin().coerceAtLeast(0)} Min" +
-                if (Engine.paused()) " · ⏸️ Pause ${Engine.pauseLeftMin()} Min" else ""
+            if (Engine.paused()) {
+                getString(R.string.status_paused_suffix, Engine.pauseLeftMin()).trim()
+            } else {
+                ""
+            }
 
         val last = Store.lastOkAt
         statusSync.text = if (last > 0) {
             val fmt = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-            "Letzter Sync: ${fmt.format(Date(last))}"
+            getString(R.string.last_sync, fmt.format(Date(last)))
         } else {
-            "Synchronisiere…"
+            getString(R.string.syncing)
         }
     }
 

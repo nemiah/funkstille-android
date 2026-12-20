@@ -20,8 +20,17 @@ class FgWatchService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
-        if (pkg == packageName) return
+        android.util.Log.i("FgWatch", "a11y event: $pkg")
         if (pkg == "com.android.systemui") return
+
+        // instant reaction path for tamper-critical surfaces — does not
+        // depend on the SyncService watcher (which may be crashed/dead):
+        // a kid racing the uninstall taps must meet the wall immediately
+        if (pkg != packageName && Engine.isProtectedSurface(pkg)) {
+            Thread { ProtectWall.onForegroundEvent(this, pkg) }.start()
+        }
+
+        if (pkg == packageName) return
         if (pkg == "com.android.settings") maybeReportSettings()
         ForegroundState.packageName = pkg
     }

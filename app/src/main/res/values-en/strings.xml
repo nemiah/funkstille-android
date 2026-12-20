@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Funkstille</string>
+    <string name="title_pairing">Set up Funkstille</string>
+    <string name="pair_hint">Enter the 6-digit code a parent generated in the console.</string>
+    <string name="pair_code_hint">Pairing code (6 digits)</string>
+    <string name="pair_device_name">Name for this device</string>
+    <string name="pair_button">Pair device</string>
+    <string name="pair_error">Pairing failed — code wrong, expired or already used.</string>
+    <string name="usage_access_title">Usage access</string>
+    <string name="usage_access_hint">Screen-time reports require “Usage access” to be enabled.</string>
+    <string name="usage_access_button">Enable usage access…</string>
+    <string name="usage_access_ok">Usage access enabled ✓</string>
+    <string name="status_title">Funkstille is active</string>
+    <string name="manual_sync">Sync now</string>
+    <string name="paired_as">Paired as</string>
+    <string name="not_paired">Not paired</string>
+    <string name="channel_sync">Synchronization</string>
+    <string name="sync_notification">Funkstille is running and syncing with the parent console.</string>
+
+    <!-- Block overlay -->
+    <string name="block_title_time">%1$s — Funkstille</string>
+    <string name="block_until">Until %1$s</string>
+    <string name="block_title_screen">Screen time used up</string>
+    <string name="block_title_music">Music time used up</string>
+    <string name="block_reset_at">Resets at %1$s</string>
+    <string name="block_title_app">This app is blocked</string>
+    <string name="block_subtitle_app">A parent has blocked this app.</string>
+    <string name="block_title_remote">Device locked</string>
+    <string name="block_subtitle_remote">Locked from the parent console — a parent can unlock it.</string>
+    <string name="block_info">Left today: %1$d min screen · %2$d min music</string>
+    <string name="minutes_fmt">%1$d min</string>
+
+    <!-- Setup card -->
+    <string name="setup_title">Setup &amp; protection</string>
+    <string name="notif_access_button">Enable media access…</string>
+    <string name="notif_access_ok">Media access enabled ✓</string>
+    <string name="battery_button">Request battery exception…</string>
+    <string name="battery_ok">Battery exception active ✓</string>
+    <string name="admin_button">Enable device protection…</string>
+    <string name="admin_ok">Device protection active ✓</string>
+    <string name="admin_disable_warning">Funkstille protects this device. Deactivate?</string>
+    <string name="gate_title">Parent PIN</string>
+    <string name="gate_wrong_pin">Wrong PIN</string>
+    <string name="gate_locked_out">Too many attempts — no input for %1$d seconds</string>
+    <string name="gate_wall_title">Device protection</string>
+    <string name="gate_wall_subtitle">Parent PIN required to continue deactivation.</string>
+    <string name="gate_wall_wait">Too many wrong attempts — try again in %1$d s</string>
+    <string name="protect_title">🔒 Settings locked</string>
+    <string name="protect_subtitle">System settings, uninstalling and device protection are locked.\n\nParent: enter the parent PIN for a 10-minute unlock.\nKid: press ⊙ Home to return to the home screen.</string>
+    <string name="protect_pin_ok">OK</string>
+    <string name="gate_action_settings_grace">⚙️ Allow settings (10 min)</string>
+    <string name="gate_settings_toast">System settings usable for 10 minutes</string>
+    <string name="gate_no_pin">No parent PIN is configured in the console yet.</string>
+    <string name="gate_hint">Enter PIN:</string>
+    <string name="gate_action_pause">Short pause (%1$d min)</string>
+    <string name="gate_action_unlock">Unlock device</string>
+    <string name="gate_cancel">Cancel</string>
+    <string name="gate_paused_toast">Funkstille paused until %1$s</string>
+    <string name="gate_unlocked_toast">Device unlocked</string>
+    <string name="gate_open_button">⚙️ Parent access (PIN)</string>
+    <string name="gate_action_release_owner">Release device protection (remove device owner)</string>
+    <string name="gate_release_owner_desc">The advanced device protection (uninstall lock, safe-mode lock, etc.) is permanently removed. Intended for test/handover devices only!</string>
+    <string name="gate_released_toast">Device owner removed — protection is now standard tier.</string>
+    <string name="acc_desc">Detects which app is in the foreground so screen-time limits and blocked apps can be enforced reliably. Does not read on-screen content.</string>
+    <string name="acc_button">Enable usage monitoring…</string>
+    <string name="acc_ok">Usage monitoring enabled ✓</string>
+    <string name="overlay_perm_button">Enable “Display over other apps”…</string>
+    <string name="overlay_perm_ok">Over-other-apps active ✓ (reliable lock display)</string>
+
+    <!-- extracted on-device UI strings -->
+    <string name="toast_paired">✓ Paired as %1$s</string>
+    <string name="generic_active">active</string>
+    <string name="policy_not_synced">Policy not synced yet.</string>
+    <string name="policy_summary">Screen %1$d min/day (reset %2$s) · Music %3$d min/day (reset %4$s) · Policy v%5$d</string>
+    <string name="status_counters">Screen left: %1$d min · Music left: %2$d min</string>
+    <string name="status_paused_suffix"> · ⏸️ pause %1$d min left</string>
+    <string name="last_sync">Last sync: %1$s</string>
+    <string name="syncing">Syncing…</string>
+    <string name="admin_add_explanation">Enable device protection so Funkstille cannot simply be uninstalled.</string>
+    <string name="failed_fmt">Failed: %1$s</string>
+    <string name="notif_locked">🔒 Device locked from the console</string>
+    <string name="notif_paused">⏸️ Pause active — %1$d min left</string>
+    <string name="notif_block_until">⏰ %1$s until %2$s</string>
+    <string name="notif_screen_left">Screen %1$d min left</string>
+    <string name="notif_music_left"> · Music %1$d min</string>
+</resources>

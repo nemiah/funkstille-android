@@ -12,7 +12,13 @@ visible to a real child and a real parent within seconds. Read first.
 - OkHttp for REST/SSE; coroutines for loops
 - **No Firebase, no Google Play Services, no GMS dependencies** — platform
   APIs only (LocationManager, MediaSession, AccessibilityService, …)
-- All user-facing strings in **German** (`res/values/strings.xml`)
+- All user-facing strings live in `res/values/strings.xml` (German is the
+  default language) with an English translation in `res/values-en/`.
+  `res/xml/locales_config.xml` declares `de` + `en` for Android 13+ per-app
+  language selection. Event-feed messages sent to the parent console
+  (`PbApi.postEvent`) stay German on purpose — the parent reads them, not
+  the kid, so they must NOT follow the device locale. Never hardcode
+  German/English UI text in Kotlin (extract to both string files instead).
 
 ## Build
 
@@ -80,9 +86,20 @@ overlay, the media pause loop, and the PiP silencing all share it.
   guaranteed to fire (Nothing OS' "Deactivate & uninstall" bypasses the
   dialog entirely). That is why *protected surfaces* exist — never make
   uninstall protection depend solely on receiver callbacks.
-- **Overlay routing**: reason `protected` always uses the focusable
-  Activity variant (PIN input needs focus); the SAW window overlay is
-  `FLAG_NOT_FOCUSABLE` and only for passive blocks.
+- **Overlay routing**: reason `protected` uses the focusable Activity variant
+  **plus** the instant SAW cover (`ProtectWall`, driven by the a11y event
+  stream). The wall carries a PIN row (parent unlocks a 10-min grace,
+  `Store.settingsGraceUntil`) with three hard-won rules: (1) BACK is
+  swallowed — Nothing OS never calls legacy `onBackPressed`, only the
+  `OnBackInvokedCallback` counts; (2) the re-check loop ignores the
+  keyboard/other windows (the IME opening looked like "foreground became
+  allowed" and self-dismissed the wall once); (3) the lockout ticker must
+  run for the WALL's lifetime — locks begin at any time (wrong PIN typed
+  later), a once-at-onCreate ticker never sees them and the input stays
+  disabled forever. Wrong PINs use the shared Gate escalation; the
+  keyboard's action key (`imeOptions=actionDone` → `setOnEditorActionListener`)
+  is the reliable confirm path during adb tests. Relaunch guards check
+  `BlockOverlayActivity.protectedWallVisible`, never "instance exists".
 - **Realtime**: SSE via POST `/api/realtime`, `subscriptions` is an array
   of topic strings with urlencoded filters; plus 5-min fallback polling.
 - Device token lives in plain SharedPreferences (known limitation).

@@ -140,11 +140,16 @@ class SyncService : Service() {
             var lastTickAt = System.currentTimeMillis()
             var lastReportedCurrentApp: String? = null
             var lastPrimeAt = 0L
+            var lastSourceLog = 0L
 
             while (isActive) {
                 try {
                     Engine.loadCounters() // handles day rollover
                     val now = System.currentTimeMillis()
+                    if (now - lastSourceLog > 30_000) {
+                        lastSourceLog = now
+                        Log.i(TAG, "fg source: a11y=${ForegroundState.serviceConnected}")
+                    }
 
                     // pause expiry sweep — clear and report once
                     if (Store.pauseUntilMs in 1 until now) {
@@ -209,6 +214,7 @@ class SyncService : Service() {
                         Log.i(TAG, "watcher: fg=$fg -> ${if (decision.allowed) "allowed" else "BLOCKED(${decision.reason})"}")
                         if (decision.allowed) {
                             dismissOverlay()
+                            ProtectWall.dismissCover(this@SyncService) // instant-wall leftovers
                             val rule = currentRule(fg)
                             if (!Engine.paused() &&
                                 !Engine.isCritical(this@SyncService, fg) && // home screen / dialer never burn budget
@@ -219,11 +225,13 @@ class SyncService : Service() {
                             }
                             overlayShownFor = null
                         } else {
-                            // the protected wall carries a PIN input — restarts
-                            // would wipe what the parent is typing
+                            // relaunch guard: a protected wall that is merely
+                            // ALIVE (backgrounded via HOME) must not block the
+                            // relaunch — Nothing OS fires no a11y event when
+                            // the kid resumes the Settings task from Recents
                             val wallUp =
                                 decision.reason == "protected" &&
-                                    BlockOverlayActivity.protectedWallUp
+                                    BlockOverlayActivity.protectedWallVisible
                             if (!wallUp && (fg != overlayShownFor || now - lastOverlayAt > 12_000)) {
                                 overlayShownFor = fg
                                 lastOverlayAt = now
@@ -308,10 +316,10 @@ class SyncService : Service() {
     private var overlayView: android.view.View? = null
 
     private fun showBlockOverlay(pkg: String, decision: Engine.Decision) {
-        // the protected-surface wall needs a PIN input — always the focusable
-        // activity variant, never the not-focusable window overlay
+        // the protected-surface wall needs a PIN input and its instant SAW
+        // cover — one code path: ProtectWall (cover + focusable activity)
         if (decision.reason == "protected") {
-            startOverlayActivity(pkg, decision)
+            ProtectWall.show(this, pkg)
             return
         }
         if (!Settings.canDrawOverlays(this)) {
@@ -388,11 +396,10 @@ class SyncService : Service() {
                 subtitle.text = getString(R.string.protect_subtitle)
             }
         }
-        info.text = getString(
-            R.string.block_info,
-            Engine.screenRemainingMin().coerceAtLeast(0),
-            Engine.musicRemainingMin().coerceAtLeast(0),
-        )
+        info.text = ""
+        info.visibility = android.view.View.GONE
+        Engine.loadCounters()
+        BudgetUi.fill(this, view)
     }
 
     private fun startOverlayActivity(pkg: String, decision: Engine.Decision) {
@@ -415,15 +422,17 @@ class SyncService : Service() {
         val block = Engine.activeBlock()
         return buildString {
             if (Store.remoteLocked) {
-                append("🔒 Gerät von der Konsole gesperrt")
+                append(getString(R.string.notif_locked))
             } else if (Engine.paused()) {
-                append("⏸️ Pause aktiv — noch ${Engine.pauseLeftMin()} Min")
+                append(getString(R.string.notif_paused, Engine.pauseLeftMin()))
             } else if (block != null) {
-                append("⏰ ${block.name} bis ${block.endHHmm}")
+                append(getString(R.string.notif_block_until, block.name, block.endHHmm))
             } else {
-                append("Bildschirm ${Engine.screenRemainingMin().coerceAtLeast(0)} Min übrig")
+                append(getString(R.string.notif_screen_left, Engine.screenRemainingMin().coerceAtLeast(0)))
                 val music = Engine.musicRemainingMin()
-                if (music != Int.MAX_VALUE) append(" · Musik ${music.coerceAtLeast(0)} Min")
+                if (music != Int.MAX_VALUE) {
+                    append(getString(R.string.notif_music_left, music.coerceAtLeast(0)))
+                }
             }
         }
     }

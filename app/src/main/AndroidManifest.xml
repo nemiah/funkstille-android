@@ -36,6 +36,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:theme="@style/Theme.Funkstille">
 
         <activity
@@ -60,6 +61,17 @@
                 android:value="Funkstille parental control: policy sync, usage reporting, command channel" />
         </service>
 
+        <!-- CRASH FIX: WorkManager's own foreground service has no
+             foregroundServiceType in its library manifest; our watchdog
+             worker calls setForeground(specialUse) which CRASHED the whole
+             process with IllegalArgumentException (leaving the phone
+             unprotected for Android's 30-min crash-restart backoff).
+             Declaring the type here merges into the library service. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="specialUse"
+            tools:node="merge" />
+
         <receiver
             android:name=".BootReceiver"
             android:exported="true">
@@ -68,14 +80,17 @@
             </intent-filter>
         </receiver>
 
-        <!-- Block overlay: shown over disallowed apps -->
+        <!-- Block overlay: shown over disallowed apps; adjustResize keeps
+             the PIN row reachable above the open keyboard (the IME otherwise
+             covers the OK button — parents could never confirm) -->
         <activity
             android:name=".BlockOverlayActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:showWhenLocked="true"
             android:taskAffinity="de.nemiah.funkstille.overlay"
-            android:turnScreenOn="true" />
+            android:turnScreenOn="true"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- parent-PIN wall over the device-admin disable dialog -->
         <activity
