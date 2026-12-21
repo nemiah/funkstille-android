@@ -63,7 +63,12 @@ object PbApi {
         return try {
             val req = Request.Builder().url(url(path)).authorize().get().build()
             client.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return null
+                if (!resp.isSuccessful) {
+                    // 401/403/400 from PocketBase were swallowed silently here —
+                    // log the code, a null-policy fetch is otherwise undebuggable
+                    Log.w(TAG, "GET $path -> HTTP ${resp.code}")
+                    return null
+                }
                 JSONObject(resp.body?.string() ?: return null)
             }
         } catch (t: Throwable) {

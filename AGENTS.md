@@ -12,10 +12,13 @@ visible to a real child and a real parent within seconds. Read first.
 - OkHttp for REST/SSE; coroutines for loops
 - **No Firebase, no Google Play Services, no GMS dependencies** — platform
   APIs only (LocationManager, MediaSession, AccessibilityService, …)
-- All user-facing strings live in `res/values/strings.xml` (German is the
-  default language) with an English translation in `res/values-en/`.
-  `res/xml/locales_config.xml` declares `de` + `en` for Android 13+ per-app
-  language selection. Event-feed messages sent to the parent console
+- Language follows the system automatically: `res/values/strings.xml` holds
+  the **English base** (fallback for every non-German locale) and
+  `res/values-de/strings.xml` the German translation. Android picks the
+  match by itself — no manual locale check in code. Android 13+ per-app
+  language selection (Settings → Apps → Funkstille → Sprache) still
+  overrides the system locale; `res/xml/locales_config.xml` declares
+  `de` + `en`. Event-feed messages sent to the parent console
   (`PbApi.postEvent`) stay German on purpose — the parent reads them, not
   the kid, so they must NOT follow the device locale. Never hardcode
   German/English UI text in Kotlin (extract to both string files instead).
@@ -42,6 +45,9 @@ Backend URL: `BuildConfig.FUNKSTILLE_URL`, sourced from `local.properties`
 | `FgWatchService.kt` | AccessibilityService: foreground detection + settings-open tamper events |
 | `MediaWatchService.kt` | NotificationListener: finds playing MediaSession (token from MediaStyle extras `"android.mediaSession"`), pause enforcement, music budget ticking |
 | `BlockOverlayActivity.kt` | full-screen block (reasons: block/budgets/app/remote_lock/protected with PIN row) |
+| `BudgetTileService.kt` | Quick-settings tile: remaining screen time in the shade (no permission; watcher nudges it every 30 s) |
+| `BudgetWidget.kt` | Home-screen widget: both budget blocks on any launcher (RemoteViews, per-instance bg color, watcher pushes on minute flips) |
+| `WidgetConfigActivity.kt` | widget placement config (background color, stored per AppWidgetId in the "widgets" prefs) |
 | `GateLockActivity.kt` | PIN wall over admin-disable flows |
 | `KidDeviceAdminReceiver.kt` / `BackupAdminReceiver.kt` | two independent device admins (uninstall protection) |
 | `OwnerProvisioner.kt` | device-owner tier detection/apply |
@@ -73,7 +79,16 @@ overlay, the media pause loop, and the PiP silencing all share it.
   (`Engine.isMusicManaged`) tick the music budget.
 - **Counters**: `screenUsedMs`/`musicUsedMs` reset at local midnight via
   the `counterDay` key; reported to the server on minute-flip via
-  `CounterReporter.maybeReport`.
+  `CounterReporter.maybeReport`. Two hard rules: (1) `tickScreen` may only
+  run while the display is interactive (`PowerManager.isInteractive`) — the
+  a11y service keeps reporting the last foreground app after the screen goes
+  off, so an unattended music app (`rule both`) would otherwise drain the
+  screen budget all night; `tickMusic` stays playback-gated and
+  display-independent. (2) `tickScreen`/`tickMusic` call
+  `Engine.ensureCountersLoaded()` first — `persistCounters()` writes BOTH
+  counters, and MediaWatch can tick in a process where nothing ever loaded
+  the persisted state (fresh process after `install -r`), silently
+  overwriting the screen counter with 0.
 - **PIN gate**: ALL PIN surfaces share `Gate.registerFail()` / `Gate.reset()`
   and `Store.gateFails`/`gateLockedUntil` (escalating 5 s → 15 min cap,
   persisted, survives force-stop). Never implement a second lockout.
@@ -111,10 +126,19 @@ overlay, the media pause loop, and the PiP silencing all share it.
   starting it for an already-active admin instantly finishes.
 - Scripted UI tests must wake + unlock first (`input keyevent KEYCODE_WAKEUP`,
   `input keyevent 82`) — activities silently vanish behind the keyguard.
+- **Soft keyboard vs. the wall**: on this device (edge-to-edge Android 15)
+  neither `adjustResize` nor `adjustPan` rescues a TALL centered layout —
+  the PIN row must sit ABOVE the budget bars in `activity_block.xml` so it
+  is constructively above the keyboard zone. `applyImeInsetPadding` (Ui.kt)
+  adds the IME height as bottom padding on top of that. Keep the PIN row
+  in the upper half, whatever else the layout changes.
 - `uiautomator dump` + `adb pull` is the reliable way to assert UI state;
   check `dumpsys device_policy` for admin state, `dumpsys window` for focus.
 - After a reinstall, re-grant everything (see README adb block) and re-activate
-  BOTH admins (`dpm set-active-admin`).
+  BOTH admins (`dpm set-active-admin`). A package update also STOPS
+  `SyncService` (BootReceiver does not fire on updates) — `scripts/setup-phone.sh`
+  starts and verifies it via a MainActivity launch + HOME since the watcher
+  loop is the only thing that keeps the counters ticking and apps blocked.
 
 ## License
 

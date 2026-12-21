@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget: the same budget blocks the app card shows
+     (heading, usage bar, remaining time). RemoteViews constrains us to
+     platform views — ProgressBar stands in for BudgetBar (fills left to
+     right as time is used, identical semantics). Bars carry layout_weight
+     so ANY placement height is fully used. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wid_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="@drawable/widget_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widScreenTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/heading_screen"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:textColor="#EAF2EC" />
+
+        <TextView
+            android:id="@+id/widScreenLeft"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:textColor="#4ADE80" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/widScreenBar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="6dp"
+        android:progressDrawable="@drawable/wid_bar_screen"
+        android:max="100" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="12dp">
+
+        <TextView
+            android:id="@+id/widMusicTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/heading_music"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:textColor="#EAF2EC" />
+
+        <TextView
+            android:id="@+id/widMusicLeft"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:textColor="#38BDF8" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/widMusicBar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="6dp"
+        android:progressDrawable="@drawable/wid_bar_music"
+        android:max="100" />
+</LinearLayout>

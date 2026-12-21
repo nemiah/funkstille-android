@@ -1,0 +1,20 @@
+<!-- Music budget bar for the widget: rounded track + blue gradient fill. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle">
+            <corners android:radius="7dp" />
+            <solid android:color="#1AFFFFFF" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <shape android:shape="rectangle">
+                <corners android:radius="7dp" />
+                <gradient
+                    android:angle="0"
+                    android:startColor="#38BDF8"
+                    android:endColor="#0EA5E9" />
+            </shape>
+        </clip>
+    </item>
+</layer-list>

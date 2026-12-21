@@ -20,7 +20,8 @@ class FgWatchService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
-        android.util.Log.i("FgWatch", "a11y event: $pkg")
+        val cls = event.className?.toString() ?: ""
+        android.util.Log.i("FgWatch", "a11y event: $pkg ($cls)")
         if (pkg == "com.android.systemui") return
 
         // instant reaction path for tamper-critical surfaces — does not
@@ -30,7 +31,13 @@ class FgWatchService : AccessibilityService() {
             Thread { ProtectWall.onForegroundEvent(this, pkg) }.start()
         }
 
-        if (pkg == packageName) return
+        // Our own OVERLAY windows (BlockOverlayActivity / SAW cover) must
+        // NOT become "the foreground" or the wall would dismiss itself. But
+        // the real MainActivity IS a legitimate foreground: without tracking
+        // it, a wall shown over a blocked app stayed visible when the user
+        // simply switched to Funkstille itself ("blocked the Funkstille app")
+        val ownMainWindow = pkg == packageName && cls.endsWith("MainActivity")
+        if (pkg == packageName && !ownMainWindow) return
         if (pkg == "com.android.settings") maybeReportSettings()
         ForegroundState.packageName = pkg
     }

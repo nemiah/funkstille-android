@@ -1,23 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mainRoot"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:background="@drawable/bg_gradient"
-        android:padding="24dp">
+        android:padding="32dp">
 
         <TextView
             android:id="@+id/title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/app_name"
-            android:textSize="32sp"
+            android:textSize="36sp"
             android:textStyle="bold"
-            android:paddingBottom="16dp" />
+            android:paddingBottom="24dp" />
 
         <!-- ============ Pairing ============ -->
         <LinearLayout
@@ -31,6 +33,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/pair_hint"
+                android:textColor="#EAF2EC"
                 android:paddingBottom="16dp" />
 
             <EditText
@@ -72,115 +75,138 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="@drawable/card_bg"
-            android:padding="18dp"
             android:visibility="gone">
 
-            <TextView
-                android:id="@+id/statusTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/status_title"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                android:paddingBottom="10dp" />
-
-            <TextView
-                android:id="@+id/statusDevice"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingBottom="4dp" />
-
-            <TextView
-                android:id="@+id/statusPolicy"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingBottom="12dp" />
-
-            <!-- budget bars: screen (green) & music (blue) -->
+            <!-- ===== Screen time block: heading → bar → budget/remaining ===== -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingBottom="10dp">
+                android:orientation="vertical"
+                android:paddingBottom="16dp">
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="📱"
-                    android:textSize="16sp"
-                    android:paddingEnd="10dp" />
+                    android:text="@string/heading_screen"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="#EAF2EC"
+                    android:paddingBottom="6dp" />
 
                 <de.nemiah.funkstille.BudgetBar
                     android:id="@+id/barScreen"
-                    android:layout_width="0dp"
-                    android:layout_height="20dp"
-                    android:layout_weight="1" />
+                    android:layout_width="match_parent"
+                    android:layout_height="26dp" />
 
-                <TextView
-                    android:id="@+id/barScreenMinutes"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingStart="10dp"
-                    android:textColor="#4ADE80"
-                    android:textStyle="bold"
-                    android:textSize="13sp" />
+                    android:orientation="horizontal"
+                    android:paddingTop="4dp">
+
+                    <TextView
+                        android:id="@+id/budgetCaptionScreen"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textSize="14sp"
+                        android:textColor="#AAB6C2" />
+
+                    <TextView
+                        android:id="@+id/barScreenMinutes"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="#4ADE80"
+                        android:textStyle="bold"
+                        android:textSize="15sp" />
+                </LinearLayout>
             </LinearLayout>
 
+            <!-- ===== Music time block: heading → bar → budget/remaining ===== -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingBottom="6dp">
+                android:orientation="vertical"
+                android:paddingBottom="16dp">
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="🎵"
-                    android:textSize="16sp"
-                    android:paddingEnd="10dp" />
+                    android:text="@string/heading_music"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="#EAF2EC"
+                    android:paddingBottom="6dp" />
 
                 <de.nemiah.funkstille.BudgetBar
                     android:id="@+id/barMusic"
-                    android:layout_width="0dp"
-                    android:layout_height="20dp"
-                    android:layout_weight="1" />
+                    android:layout_width="match_parent"
+                    android:layout_height="26dp" />
 
-                <TextView
-                    android:id="@+id/barMusicMinutes"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingStart="10dp"
-                    android:textColor="#38BDF8"
-                    android:textStyle="bold"
-                    android:textSize="13sp" />
+                    android:orientation="horizontal"
+                    android:paddingTop="4dp">
+
+                    <TextView
+                        android:id="@+id/budgetCaptionMusic"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textSize="14sp"
+                        android:textColor="#AAB6C2" />
+
+                    <TextView
+                        android:id="@+id/barMusicMinutes"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="#38BDF8"
+                        android:textStyle="bold"
+                        android:textSize="15sp" />
+                </LinearLayout>
             </LinearLayout>
 
             <TextView
                 android:id="@+id/statusCounters"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:textSize="17sp"
+                android:textColor="#EAF2EC"
                 android:visibility="gone" />
 
             <TextView
                 android:id="@+id/statusSync"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingBottom="14dp" />
+                android:textSize="13sp"
+                android:textColor="#AAB6C2"
+                android:paddingBottom="12dp" />
 
             <Button
                 android:id="@+id/buttonSync"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:textSize="16sp"
                 android:text="@string/manual_sync" />
 
             <Button
                 android:id="@+id/buttonGate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:textSize="16sp"
                 android:text="@string/gate_open_button" />
+
+            <!-- only visible while the parent gate is unlocked -->
+            <Button
+                android:id="@+id/buttonCloseGate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:textSize="16sp"
+                android:text="@string/gate_close_button"
+                android:visibility="gone" />
         </LinearLayout>
 
         <!-- ============ Setup & protection (PARENTS ONLY — behind the PIN gate) ============ -->
@@ -189,45 +215,50 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="@drawable/card_bg"
-            android:padding="18dp"
             android:layout_marginTop="16dp"
             android:visibility="gone">
 
             <TextView
-                android:id="@+id/setupTitle"
+                android:id="@+id/setupProgress"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/setup_title"
+                android:textSize="17sp"
                 android:textStyle="bold"
-                android:paddingTop="24dp" />
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp" />
 
             <Button
+            android:gravity="start|center_vertical"
                 android:id="@+id/buttonAdmin"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/admin_button" />
             <Button
+            android:gravity="start|center_vertical"
                 android:id="@+id/buttonBattery"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/battery_button" />
             <Button
+            android:gravity="start|center_vertical"
                 android:id="@+id/buttonNotifAccess"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/notif_access_button" />
             <Button
+            android:gravity="start|center_vertical"
                 android:id="@+id/buttonAccessibility"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/acc_button" />
             <Button
+            android:gravity="start|center_vertical"
                 android:id="@+id/buttonOverlayPerm"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/overlay_perm_button" />
             <Button
+            android:gravity="start|center_vertical"
                 android:id="@+id/buttonUsageAccess"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

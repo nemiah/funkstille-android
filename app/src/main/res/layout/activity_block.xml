@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/blockRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_gradient"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="40dp">
+    android:padding="52dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="📵"
-        android:textSize="72sp"
-        android:paddingBottom="16dp" />
+        android:textSize="76sp"
+        android:paddingBottom="20dp" />
 
     <TextView
         android:id="@+id/blockTitle"
@@ -20,78 +21,174 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:textColor="#FFFFFF"
-        android:textSize="28sp"
+        android:textSize="32sp"
         android:textStyle="bold"
-        android:paddingBottom="10dp" />
+        android:paddingBottom="12dp" />
 
     <TextView
         android:id="@+id/blockSubtitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:textColor="#8B93A7"
-        android:textSize="16sp"
-        android:paddingBottom="24dp" />
+        android:textColor="#CBD6DC"
+        android:textSize="19sp"
+        android:paddingBottom="6dp" />
 
-    <!-- budget bars: screen (green) & music (blue) -->
-    <LinearLayout
-        android:layout_width="280dp"
+    <!-- which app is actually blocked, in gray — "Ein Elternteil hat diese
+         App blockiert" without a name is a riddle, especially when the
+         "app" is a settings dialog nobody opened on purpose -->
+    <TextView
+        android:id="@+id/blockAppName"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingBottom="10dp">
+        android:gravity="center"
+        android:textColor="#AAB6C2"
+        android:textSize="15sp"
+        android:paddingBottom="18dp"
+        android:visibility="gone" />
+
+    <!-- structured hints (protected wall): one line per audience —
+         parent unlock vs kid exit; flat on the gradient, no box -->
+    <LinearLayout
+        android:id="@+id/blockHintBox"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:layout_marginBottom="20dp"
+        android:visibility="gone">
 
         <TextView
+            android:id="@+id/blockHintParent"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="📱"
-            android:textSize="16sp"
-            android:paddingEnd="10dp" />
+            android:gravity="center"
+            android:text="@string/protect_hint_parent"
+            android:textColor="#DCFCE7"
+            android:textSize="15sp"
+            android:paddingBottom="4dp" />
 
-        <de.nemiah.funkstille.BudgetBar
-            android:id="@+id/barScreen"
-            android:layout_width="0dp"
-            android:layout_height="20dp"
-            android:layout_weight="1" />
+        <TextView
+            android:id="@+id/blockHintKid"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/protect_hint_kid"
+            android:textColor="#AAB6C2"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <!-- parent PIN input — directly under the hint box so it ALWAYS sits
+         above the soft keyboard (content below the bars would be covered
+         by the keyboard; no window softInputMode rescues a centered tall
+         layout on Nothing OS / edge-to-edge Android 15) -->
+    <LinearLayout
+        android:id="@+id/blockPinRow"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:visibility="gone"
+        android:paddingBottom="22dp">
+
+        <EditText
+            android:id="@+id/blockPinInput"
+            android:layout_width="180dp"
+            android:layout_height="wrap_content"
+            android:inputType="numberPassword"
+            android:imeOptions="actionDone"
+            android:hint="@string/gate_hint"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#5A6272"
+            android:textSize="22sp"
+            android:gravity="center" />
+
+        <Button
+            android:id="@+id/blockPinButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:textSize="16sp"
+            android:text="@string/protect_pin_ok" />
+    </LinearLayout>
+
+    <!-- budget bars: screen (green) & music (blue) — minutes below.
+         match_parent inside the root padding: a fixed 330dp group is WIDER
+         than the padded area on this device and got clipped left/right
+         whenever the window shrank (keyguard, IME insets). -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:layout_width="32dp"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="📱"
+                android:textSize="20sp"
+                android:paddingEnd="8dp" />
+
+            <de.nemiah.funkstille.BudgetBar
+                android:id="@+id/barScreen"
+                android:layout_width="0dp"
+                android:layout_height="28dp"
+                android:layout_weight="1" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/barScreenMinutes"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingStart="10dp"
+            android:gravity="end"
+            android:paddingTop="4dp"
             android:textColor="#4ADE80"
             android:textStyle="bold"
-            android:textSize="13sp" />
+            android:textSize="15sp" />
     </LinearLayout>
 
     <LinearLayout
-        android:layout_width="280dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
+        android:orientation="vertical"
         android:paddingBottom="24dp">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="🎵"
-            android:textSize="16sp"
-            android:paddingEnd="10dp" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
-        <de.nemiah.funkstille.BudgetBar
-            android:id="@+id/barMusic"
-            android:layout_width="0dp"
-            android:layout_height="20dp"
-            android:layout_weight="1" />
+            <TextView
+                android:layout_width="32dp"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="🎵"
+                android:textSize="20sp"
+                android:paddingEnd="8dp" />
 
+            <de.nemiah.funkstille.BudgetBar
+                android:id="@+id/barMusic"
+                android:layout_width="0dp"
+                android:layout_height="28dp"
+                android:layout_weight="1" />
+        </LinearLayout>
         <TextView
             android:id="@+id/barMusicMinutes"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingStart="10dp"
+            android:gravity="end"
+            android:paddingTop="4dp"
             android:textColor="#38BDF8"
             android:textStyle="bold"
-            android:textSize="13sp" />
+            android:textSize="15sp" />
     </LinearLayout>
 
     <!-- lockout countdown (PIN wall) — invisible unless a lock is running -->
@@ -101,37 +198,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:textColor="#F87171"
-        android:textSize="14sp"
-        android:paddingBottom="16dp"
+        android:textSize="17sp"
+        android:paddingBottom="18dp"
         android:visibility="gone" />
-
-    <!-- parent PIN input — only visible on the protected-surface wall -->
-    <LinearLayout
-        android:id="@+id/blockPinRow"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:visibility="gone"
-        android:paddingBottom="16dp">
-
-        <EditText
-            android:id="@+id/blockPinInput"
-            android:layout_width="150dp"
-            android:layout_height="wrap_content"
-            android:inputType="numberPassword"
-            android:imeOptions="actionDone"
-            android:hint="@string/gate_hint"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#5A6272"
-            android:textSize="18sp"
-            android:gravity="center" />
-
-        <Button
-            android:id="@+id/blockPinButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:text="@string/protect_pin_ok" />
-    </LinearLayout>
 </LinearLayout>

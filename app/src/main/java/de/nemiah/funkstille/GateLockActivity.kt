@@ -35,6 +35,7 @@ class GateLockActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_gate_lock)
+        applyImeInsetPadding(findViewById(R.id.gateWallRoot))
 
         adminClassName = intent.getStringExtra("admin_class")
 

@@ -52,8 +52,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## Languages
 
-German is the default (`res/values/`), English ships via `res/values-en/`.
-Android 13+ per-app language selection is declared in
+English is the string base (`res/values/` — the fallback for every
+non-German locale), German ships via `res/values-de/`; Android picks the
+match automatically. Android 13+ per-app language selection is declared in
 `res/xml/locales_config.xml` — parents can switch the app's language in
 system settings (Apps → Funkstille → Sprache) without touching the rest of
 the phone. Console-feed events stay German by design (the parent reads

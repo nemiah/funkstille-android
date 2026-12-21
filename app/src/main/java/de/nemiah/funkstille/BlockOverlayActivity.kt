@@ -42,6 +42,7 @@ class BlockOverlayActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_block)
+        applyImeInsetPadding(findViewById(R.id.blockRoot))
 
         reason = intent.getStringExtra("reason") ?: "block"
         blockName = intent.getStringExtra("block")
@@ -76,14 +77,19 @@ class BlockOverlayActivity : AppCompatActivity() {
             "app_blocked" -> {
                 title.text = getString(R.string.block_title_app)
                 subtitle.text = getString(R.string.block_subtitle_app)
+                showAppLabel()
             }
             "remote_lock" -> {
                 title.text = getString(R.string.block_title_remote)
                 subtitle.text = getString(R.string.block_subtitle_remote)
+                showAppLabel()
             }
             "protected" -> {
                 title.text = getString(R.string.protect_title)
                 subtitle.text = getString(R.string.protect_subtitle)
+                showAppLabel()
+                findViewById<android.widget.LinearLayout>(R.id.blockHintBox).visibility =
+                    android.view.View.VISIBLE
                 setupProtectedPin()
             }
             else -> {
@@ -108,7 +114,13 @@ class BlockOverlayActivity : AppCompatActivity() {
                 val fgNow =
                     if (ForegroundState.serviceConnected) ForegroundState.packageName
                     else currentForegroundPackage()
-                if (fgNow == null || fgNow == packageName) continue
+                if (fgNow == null) continue
+                // switching to the Funkstille main screen is always allowed —
+                // a lingering wall over it is a bug, not protection
+                if (fgNow == packageName) {
+                    finish()
+                    break
+                }
                 if (reason == "protected") {
                     // the PIN wall NEVER follows other windows: the keyboard
                     // (com.google.android.inputmethod.*) opening for the PIN
@@ -196,6 +208,24 @@ class BlockOverlayActivity : AppCompatActivity() {
         // one (Nothing OS fires no a11y event on task resume, so a wall that
         // merely "exists" must never block the relaunch)
         if (reason == "protected") protectedWallVisible = false
+    }
+
+    /** gray line naming the blocked app — resolves the package label,
+     *  falls back to the raw package if the app is gone. */
+    private fun showAppLabel() {
+        if (targetPkg.isBlank()) return
+        val label =
+            try {
+                packageManager.getApplicationLabel(
+                    packageManager.getApplicationInfo(targetPkg, 0),
+                ).toString()
+            } catch (_: Throwable) {
+                targetPkg
+            }
+        findViewById<TextView>(R.id.blockAppName).apply {
+            text = label
+            visibility = android.view.View.VISIBLE
+        }
     }
 
     override fun onDestroy() {

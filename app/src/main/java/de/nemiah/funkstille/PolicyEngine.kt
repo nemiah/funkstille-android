@@ -48,6 +48,19 @@ object Engine {
 
     private fun todayKey(): String = Store.todayLocal()
 
+    /** First counter access in a process must load persisted state —
+     *  MediaWatch can tick music long before any watcher loop runs, and
+     *  persistCounters() writes BOTH counters: without this guard a fresh
+     *  process would silently overwrite the persisted screen usage with 0. */
+    @Volatile private var countersLoadedOnce = false
+
+    private fun ensureCountersLoaded() {
+        if (!countersLoadedOnce || Store.counterDay != todayKey()) {
+            countersLoadedOnce = true
+            loadCounters()
+        }
+    }
+
     fun loadCounters() {
         if (Store.counterDay != todayKey()) {
             // new day — reset
@@ -71,11 +84,13 @@ object Engine {
 
     /** Call from the watcher loop every tick. */
     fun tickScreen(deltaMs: Long) {
+        ensureCountersLoaded()
         screenUsedMs += deltaMs
         persistCounters()
     }
 
     fun tickMusic(deltaMs: Long) {
+        ensureCountersLoaded()
         musicUsedMs += deltaMs
         persistCounters()
     }
@@ -176,9 +191,16 @@ object Engine {
         // 1. never block critical system surfaces
         if (isCritical(context, pkg) || pkg == context.packageName) return Decision(true)
 
-        // 1b. tamper-critical surfaces — needs the parent (PIN grace window)
-        if (isProtectedSurface(pkg) && System.currentTimeMillis() > Store.settingsGraceUntil) {
-            return Decision(false, "protected", null)
+        // 1b. tamper-critical surfaces — needs the parent (PIN grace window).
+        // They NEVER fall through to app_rules: an explicit ⛔ set in the
+        // console once re-blocked the settings package INSIDE the grace
+        // window and walled the system's widget-bind dialog mid-flow.
+        if (isProtectedSurface(pkg)) {
+            return if (System.currentTimeMillis() > Store.settingsGraceUntil) {
+                Decision(false, "protected", null)
+            } else {
+                Decision(true)
+            }
         }
 
         val p = Policy.cached() ?: return Decision(true) // no policy yet -> observe only

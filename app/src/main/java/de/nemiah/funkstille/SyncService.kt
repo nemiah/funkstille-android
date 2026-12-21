@@ -141,6 +141,12 @@ class SyncService : Service() {
             var lastReportedCurrentApp: String? = null
             var lastPrimeAt = 0L
             var lastSourceLog = 0L
+            var lastTileRefresh = 0L
+            // screen budget must only burn while the display is actually
+            // on — with the screen off (Dozing/AOD) the a11y service keeps
+            // reporting the last foreground app and an unattended music
+            // app would drain the screen budget all night
+            val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
 
             while (isActive) {
                 try {
@@ -159,6 +165,15 @@ class SyncService : Service() {
                             PbApi.postEvent("unpaused", "Pause abgelaufen")
                         }.start()
                         updateNotification()
+                    }
+
+                    // quick-settings tile + home-screen widget: nudge both
+                    // when a value may have flipped — each helper checks
+                    // cheaply and no-ops when unplaced/unchanged
+                    if (now - lastTileRefresh > 30_000) {
+                        lastTileRefresh = now
+                        BudgetTileService.requestRefresh(this@SyncService)
+                        BudgetWidget.refreshIfChanged(this@SyncService)
                     }
 
                     val delta = (now - lastTickAt).coerceIn(0, 10_000)
@@ -197,10 +212,17 @@ class SyncService : Service() {
                     // in front during the restart is still evaluated
                     if (fg == null && now - lastPrimeAt > 10_000) {
                         lastPrimeAt = now
-                        val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
                         if (pm.isInteractive) {
                             primeFg()?.let { stickyFg = it }
                         }
+                    }
+
+                    // our own main screen is always allowed — a wall from a
+                    // previously blocked app must never linger over it
+                    if (fg != null && fg == packageName) {
+                        dismissOverlay()
+                        ProtectWall.dismissCover(this@SyncService)
+                        overlayShownFor = null
                     }
 
                     // report app switches for the console (throttled)
@@ -216,7 +238,8 @@ class SyncService : Service() {
                             dismissOverlay()
                             ProtectWall.dismissCover(this@SyncService) // instant-wall leftovers
                             val rule = currentRule(fg)
-                            if (!Engine.paused() &&
+                            if (pm.isInteractive && // display off → music keeps playing but never burns screen budget
+                                !Engine.paused() &&
                                 !Engine.isCritical(this@SyncService, fg) && // home screen / dialer never burn budget
                                 (rule == "restricted" || rule == "screen" || rule == "both")
                             ) {
@@ -394,6 +417,8 @@ class SyncService : Service() {
             "protected" -> {
                 title.text = getString(R.string.protect_title)
                 subtitle.text = getString(R.string.protect_subtitle)
+                view.findViewById<android.widget.LinearLayout>(R.id.blockHintBox)?.visibility =
+                    android.view.View.VISIBLE
             }
         }
         info.text = ""
@@ -623,7 +648,11 @@ class SyncService : Service() {
     private suspend fun syncOnce() = withContext(Dispatchers.IO) {
         var ok = PbApi.heartbeat()
         var policyChanged = false
-        PbApi.fetchPolicy()?.let {
+        val fetchedPolicy = PbApi.fetchPolicy()
+        if (fetchedPolicy == null) {
+            Log.w(TAG, "sync: policy fetch returned null (see GET log above)")
+        }
+        fetchedPolicy?.let {
             val oldVersion = Policy.cached()?.version ?: -1
             Store.policyJson = it.toString()
             policyChanged = (it.optLong("version", -1) != oldVersion)

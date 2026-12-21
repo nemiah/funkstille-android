@@ -1,6 +1,5 @@
 package de.nemiah.funkstille
 
-import android.content.Context
 import org.json.JSONObject
 
 /** Subset of the server policy relevant for display + enforcement decisions. */
@@ -37,13 +36,4 @@ class Policy private constructor(
                 }
             }
     }
-
-    fun summary(context: Context): String = context.getString(
-        R.string.policy_summary,
-        screenMinutes,
-        screenReset,
-        musicMinutes,
-        musicReset,
-        version,
-    )
 }

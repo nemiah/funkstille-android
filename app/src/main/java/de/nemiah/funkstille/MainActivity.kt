@@ -47,14 +47,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var inputCode: EditText
     private lateinit var inputName: EditText
     private lateinit var pairError: TextView
-    private lateinit var statusDevice: TextView
-    private lateinit var statusPolicy: TextView
     private lateinit var statusSync: TextView
     private lateinit var statusCounters: TextView
     private lateinit var buttonUsageAccess: Button
     private lateinit var buttonNotifAccess: Button
     private lateinit var buttonBattery: Button
     private lateinit var buttonAdmin: Button
+    private lateinit var buttonCloseGate: Button
+    private lateinit var setupProgress: TextView
 
     private val syncedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -65,6 +65,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        applyImeInsetPadding(findViewById(R.id.mainRoot))
         reporter = UsageReporter(this)
 
         title = findViewById(R.id.title)
@@ -74,25 +75,50 @@ class MainActivity : AppCompatActivity() {
         inputCode = findViewById(R.id.inputCode)
         inputName = findViewById(R.id.inputDeviceName)
         pairError = findViewById(R.id.pairError)
-        statusDevice = findViewById(R.id.statusDevice)
-        statusPolicy = findViewById(R.id.statusPolicy)
         statusSync = findViewById(R.id.statusSync)
         statusCounters = findViewById(R.id.statusCounters)
         buttonUsageAccess = findViewById(R.id.buttonUsageAccess)
         buttonNotifAccess = findViewById(R.id.buttonNotifAccess)
         buttonBattery = findViewById(R.id.buttonBattery)
         buttonAdmin = findViewById(R.id.buttonAdmin)
+        buttonCloseGate = findViewById(R.id.buttonCloseGate)
+        setupProgress = findViewById(R.id.setupProgress)
 
         findViewById<Button>(R.id.buttonPair).setOnClickListener { attemptPair() }
+
+        buttonCloseGate.setOnClickListener {
+            gateUnlocked = false
+            // closing the access must NOT leave a pause running — the parent
+            // is done using the phone, the fences go back up right now
+            if (Engine.paused()) {
+                Store.pauseUntilMs = 0
+                Thread {
+                    PbApi.reportPauseState(null)
+                    PbApi.postEvent("unpaused", "Pause beendet (Eltern-Zugang geschlossen)")
+                }.start()
+            }
+            renderState()
+            Toast.makeText(this, R.string.gate_closed_toast, Toast.LENGTH_SHORT).show()
+        }
         findViewById<Button>(R.id.buttonSync).setOnClickListener {
             SyncService.start(this)
             Toast.makeText(this, R.string.manual_sync, Toast.LENGTH_SHORT).show()
         }
+        /** Setup buttons deep-link into system Settings — which are a
+         *  protected surface behind our own wall. Opening one grants a
+         *  short 3-minute window so the parent can actually reach and
+         *  set the toggle. */
+        fun openSettingsWithGrace(intent: Intent) {
+            Store.settingsGraceUntil = System.currentTimeMillis() + 3 * 60_000L
+            Toast.makeText(this@MainActivity, R.string.settings_grace_short, Toast.LENGTH_SHORT).show()
+            startActivity(intent)
+        }
+
         buttonUsageAccess.setOnClickListener {
-            startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+            openSettingsWithGrace(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
         }
         buttonNotifAccess.setOnClickListener {
-            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            openSettingsWithGrace(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
         buttonBattery.setOnClickListener {
             val pm = getSystemService(POWER_SERVICE) as PowerManager
@@ -100,7 +126,7 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, R.string.battery_ok, Toast.LENGTH_SHORT).show()
             } else {
                 try {
-                    startActivity(
+                    openSettingsWithGrace(
                         Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
                             .setData(Uri.parse("package:$packageName")),
                     )
@@ -112,7 +138,7 @@ class MainActivity : AppCompatActivity() {
             if (accEnabled()) {
                 Toast.makeText(this, R.string.acc_ok, Toast.LENGTH_SHORT).show()
             } else {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                openSettingsWithGrace(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }
         }
         findViewById<Button>(R.id.buttonOverlayPerm).setOnClickListener {
@@ -120,7 +146,7 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, R.string.overlay_perm_ok, Toast.LENGTH_SHORT).show()
             } else {
                 try {
-                    startActivity(
+                    openSettingsWithGrace(
                         Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")),
                     )
                 } catch (_: Throwable) {
@@ -397,6 +423,10 @@ class MainActivity : AppCompatActivity() {
                 DevicePolicyManager.EXTRA_ADD_EXPLANATION,
                 getString(R.string.admin_add_explanation),
             )
+        // the admin screen lives in system Settings too — grant the short
+        // window so the activation dialog is not walled away
+        Store.settingsGraceUntil = System.currentTimeMillis() + 3 * 60_000L
+        Toast.makeText(this, R.string.settings_grace_short, Toast.LENGTH_SHORT).show()
         startActivity(intent)
     }
 
@@ -413,37 +443,70 @@ class MainActivity : AppCompatActivity() {
         setupCard.visibility = if (showManagement) LinearLayout.VISIBLE else LinearLayout.GONE
         findViewById<Button>(R.id.buttonSync).visibility =
             if (showManagement) Button.VISIBLE else Button.GONE
+        // the close button exists only in the unlocked, paired state
+        buttonCloseGate.visibility =
+            if (paired && gateUnlocked) Button.VISIBLE else Button.GONE
+        // and the open button would be redundant next to it
+        findViewById<Button>(R.id.buttonGate).visibility =
+            if (paired && gateUnlocked) Button.GONE else Button.VISIBLE
+
+        // ---------- protection checklist: the ✅/⚠️ symbol carries the
+        // status (buttons keep the standard color like every other button)
+        fun statusBtn(btn: Button, ok: Boolean, okLabel: Int, todoLabel: Int) {
+            btn.text = if (ok) "✅ ${getString(okLabel)}" else "⚠️ ${getString(todoLabel)}"
+        }
 
         val usageOk = reporter.hasUsageAccess()
-        buttonUsageAccess.text =
-            if (usageOk) getString(R.string.usage_access_ok) else getString(R.string.usage_access_button)
+        statusBtn(buttonUsageAccess, usageOk, R.string.usage_access_ok, R.string.usage_access_button)
 
-        buttonNotifAccess.text =
-            if (notifListenerEnabled()) getString(R.string.notif_access_ok) else getString(R.string.notif_access_button)
+        val notifOk = notifListenerEnabled()
+        statusBtn(buttonNotifAccess, notifOk, R.string.notif_access_ok, R.string.notif_access_button)
 
-        findViewById<Button>(R.id.buttonAccessibility).text =
-            if (accEnabled()) getString(R.string.acc_ok) else getString(R.string.acc_button)
+        val accOk = accEnabled()
+        statusBtn(
+            findViewById(R.id.buttonAccessibility),
+            accOk,
+            R.string.acc_ok,
+            R.string.acc_button,
+        )
 
-        findViewById<Button>(R.id.buttonOverlayPerm).text =
-            if (Settings.canDrawOverlays(this)) getString(R.string.overlay_perm_ok) else getString(R.string.overlay_perm_button)
+        val overlayOk = Settings.canDrawOverlays(this)
+        statusBtn(
+            findViewById(R.id.buttonOverlayPerm),
+            overlayOk,
+            R.string.overlay_perm_ok,
+            R.string.overlay_perm_button,
+        )
 
         val pm = getSystemService(POWER_SERVICE) as PowerManager
-        buttonBattery.text =
-            if (pm.isIgnoringBatteryOptimizations(packageName)) getString(R.string.battery_ok) else getString(R.string.battery_button)
+        val batteryOk = pm.isIgnoringBatteryOptimizations(packageName)
+        statusBtn(buttonBattery, batteryOk, R.string.battery_ok, R.string.battery_button)
 
         val dpm = getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager
         val adminActive =
             dpm.isAdminActive(ComponentName(this, KidDeviceAdminReceiver::class.java)) &&
                 dpm.isAdminActive(ComponentName(this, BackupAdminReceiver::class.java))
-        buttonAdmin.text = if (adminActive) getString(R.string.admin_ok) else getString(R.string.admin_button)
+        statusBtn(buttonAdmin, adminActive, R.string.admin_ok, R.string.admin_button)
+
+        val doneCount = listOf(usageOk, notifOk, accOk, overlayOk, batteryOk, adminActive).count { it }
+        setupProgress.text = getString(R.string.setup_progress, doneCount, 6)
+        // the summary line has no symbol — its color IS the signal
+        setupProgress.setTextColor(
+            if (doneCount == 6) 0xFF4ADE80.toInt() else 0xFFFBBF24.toInt(),
+        )
 
         if (!paired) return
 
-        statusDevice.text = "${getString(R.string.paired_as)}: ${Store.deviceName}"
-
         val policy = Policy.cached()
-        statusPolicy.text = policy?.summary(this)
-            ?: getString(R.string.policy_not_synced)
+        if (policy != null) {
+            findViewById<TextView>(R.id.budgetCaptionScreen).text =
+                getString(R.string.budget_per_day_fmt, policy.screenMinutes)
+            findViewById<TextView>(R.id.budgetCaptionMusic).text =
+                getString(R.string.budget_per_day_fmt, policy.musicMinutes)
+        } else {
+            findViewById<TextView>(R.id.budgetCaptionScreen).text = getString(R.string.policy_not_synced)
+            findViewById<TextView>(R.id.budgetCaptionMusic).text = ""
+        }
 
         Engine.loadCounters()
         BudgetUi.fill(this, findViewById(R.id.statusBox))
@@ -467,8 +530,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun notifListenerEnabled(): Boolean {
+        // entries are "package/class" pairs — equals() against the bare
+        // package name NEVER matched, so the checklist always showed ⚠️
+        // even while the listener was working
         val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
-        return flat.split(":").any { it.equals(packageName, ignoreCase = true) }
+        return flat.split(":").any { it.contains(packageName, ignoreCase = true) }
     }
 
     private fun accEnabled(): Boolean {

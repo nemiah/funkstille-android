@@ -37,7 +37,14 @@ echo "→ AppOps"
 "$ADB" shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow 2>/dev/null && ok "Overlay" || fail "Overlay"
 # OHNE diesen Appop bleibt der per Shell aktivierte Accessibility-Dienst
 # «bound», liefert aber NIEMALS Events (Android-13+-Restricted-Settings).
-"$ADB" shell appops set "$PKG" ACCESS_RESTRICTED_SETTINGS allow 2>/dev/null && ok "Restricted-Settings" || fail "Restricted-Settings"
+SDK=$("$ADB" shell getprop ro.build.version.sdk | tr -d '\r')
+if [ "$SDK" -ge 33 ]; then
+  "$ADB" shell appops set "$PKG" ACCESS_RESTRICTED_SETTINGS allow 2>/dev/null && ok "Restricted-Settings" || fail "Restricted-Settings"
+else
+  # ACCESS_RESTRICTED_SETTINGS exists from Android 13 — below that the
+  # a11y enable works without the appop, so this check is a false negative
+  ok "Restricted-Settings (Android $SDK — erst ab 13 nötig)"
+fi
 
 echo "→ Bedienungshilfen (FgWatchService)"
 "$ADB" shell settings put secure enabled_accessibility_services "$PKG/.FgWatchService" 2>/dev/null
@@ -56,6 +63,25 @@ echo "→ Geräteschutz (beide Device-Admins — APK-Updates werfen sie raus!)"
 "$ADB" shell dpm set-active-admin "$PKG/.BackupAdminReceiver" >/dev/null 2>&1
 ADMINS=$("$ADB" shell dumpsys device_policy | grep -cE "^\s+de\.nemiah\.funkstille")
 [ "$ADMINS" = "2" ] && ok "2 Admins aktiv" || fail "nur $ADMINS Admins aktiv!"
+
+echo "→ Watcher (SyncService — Reinstall stoppt ihn, BootReceiver feuert nicht)"
+PAIRED=$("$ADB" shell run-as "$PKG" cat shared_prefs/funkstille.xml 2>/dev/null | grep -c 'name="deviceId"')
+if [ "$PAIRED" = "0" ]; then
+  # unpaired: the watcher starts WITH pairing — nothing to check yet
+  ok "SyncService startet mit der Kopplung (Gerät noch nicht gekoppelt)"
+elif ! "$ADB" shell dumpsys activity services "$PKG" 2>/dev/null | grep -q "\.SyncService"; then
+  # MainActivity.start() startet den FGS; HOME macht das unauffällig
+  "$ADB" shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
+  sleep 3
+  "$ADB" shell input keyevent KEYCODE_HOME >/dev/null 2>&1
+  if "$ADB" shell dumpsys activity services "$PKG" 2>/dev/null | grep -q "\.SyncService"; then
+    ok "SyncService läuft"
+  else
+    fail "SyncService läuft NICHT — App öffnen!"
+  fi
+else
+  ok "SyncService läuft"
+fi
 
 echo
 echo "═══ ENDZUSTAND ═══"
