@@ -15,10 +15,15 @@ object CounterReporter {
         val musicMin = (Engine.musicUsedMs / 60_000).toInt()
 
         if (screenMin != Store.lastReportedScreenMin || musicMin != Store.lastReportedMusicMin) {
-            Store.lastReportedScreenMin = screenMin
-            Store.lastReportedMusicMin = musicMin
             Thread {
-                PbApi.reportUsageCounters(screenMin, musicMin, Store.todayLocal())
+                // mark as reported ONLY once the server actually took it.
+                // The fire-and-forget pre-marker let offline minutes vanish:
+                // the console showed day-old numbers for hours while the
+                // device believed its reports had been delivered.
+                if (PbApi.reportUsageCounters(screenMin, musicMin, Store.todayLocal())) {
+                    Store.lastReportedScreenMin = screenMin
+                    Store.lastReportedMusicMin = musicMin
+                }
             }.start()
         }
     }

@@ -33,6 +33,37 @@ object PbApi {
 
     class PairResult(val token: String, val deviceId: String, val deviceName: String)
 
+    // -----------------------------------------------------------------
+    // API compatibility handshake — mirrors pb_hooks /api/funkstille/info.
+    // REQUIRED_API: lowest server api this app build works with.
+    // APP_API: the client level this build implements (server's min_client
+    // above that → this build is known-broken, needs an update).
+    // -----------------------------------------------------------------
+    const val REQUIRED_API = 2
+    const val APP_API = 2
+
+    fun fetchServerInfo(): JSONObject? {
+        return try {
+            val req = Request.Builder().url(url("/api/funkstille/info")).get().build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return null
+                JSONObject(resp.body?.string() ?: return null)
+            }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /** null = compatible, otherwise the issue key for the status displays. */
+    fun apiIssue(): String? {
+        val info = fetchServerInfo() ?: return null // info absent = legacy server, don't nag yet
+        val api = info.optInt("api", -1)
+        val minClient = info.optInt("min_client", -1)
+        if (api in 0 until REQUIRED_API) return "server-old"
+        if (minClient > APP_API) return "app-old"
+        return null
+    }
+
     fun pair(code: String, deviceName: String, model: String, appVersion: String): PairResult? {
         return try {
             val body = JSONObject()
@@ -67,8 +98,10 @@ object PbApi {
                     // 401/403/400 from PocketBase were swallowed silently here —
                     // log the code, a null-policy fetch is otherwise undebuggable
                     Log.w(TAG, "GET $path -> HTTP ${resp.code}")
+                    if (resp.code == 401 || resp.code == 403) Store.noteAuthFail()
                     return null
                 }
+                Store.noteAuthOk()
                 JSONObject(resp.body?.string() ?: return null)
             }
         } catch (t: Throwable) {
@@ -84,7 +117,16 @@ object PbApi {
                 .authorize()
                 .post(body.toString().toRequestBody(JSON))
                 .build()
-            client.newCall(req).execute().use { it.isSuccessful }
+            client.newCall(req).execute().use { resp ->
+                if (resp.isSuccessful) {
+                    Store.noteAuthOk()
+                    true
+                } else {
+                    if (resp.code == 401 || resp.code == 403) Store.noteAuthFail()
+                    Log.w(TAG, "POST $path -> HTTP ${resp.code}")
+                    false
+                }
+            }
         } catch (t: Throwable) {
             Log.w(TAG, "POST $path failed", t)
             false
@@ -98,7 +140,16 @@ object PbApi {
                 .authorize()
                 .patch(body.toString().toRequestBody(JSON))
                 .build()
-            client.newCall(req).execute().use { it.isSuccessful }
+            client.newCall(req).execute().use { resp ->
+                if (resp.isSuccessful) {
+                    Store.noteAuthOk()
+                    true
+                } else {
+                    if (resp.code == 401 || resp.code == 403) Store.noteAuthFail()
+                    Log.w(TAG, "PATCH $path -> HTTP ${resp.code}")
+                    false
+                }
+            }
         } catch (t: Throwable) {
             Log.w(TAG, "PATCH $path failed", t)
             false

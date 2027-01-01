@@ -40,6 +40,10 @@ class SyncService : Service() {
     @Volatile
     private var sseCall: okhttp3.Call? = null
 
+    // command ids already executed in THIS process — see processCommands
+    private val doneCommandIds =
+        java.util.Collections.synchronizedSet(HashSet<String>())
+
     @Volatile
     private var loopsRunning = false
     private var lastNotificationText: String? = null
@@ -55,6 +59,29 @@ class SyncService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // stop-ring action from the notification's shade button — the
+        // foreground service must start normally on other intents
+        if (intent?.action == ACTION_STOP_RING) {
+            // the pending intent uses getForegroundService: even when the
+            // service is somehow dead, the system demands startForeground
+            try {
+                startForeground(
+                    NOTIF_ID,
+                    buildNotification(statusText()),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+                )
+            } catch (_: Throwable) {
+                // already foreground (normal case) or A14+ grants quirks —
+                // the stop must work regardless
+            }
+            if (Ringer.isRinging()) {
+                Ringer.stop()
+                Thread { PbApi.postEvent("ring", "Klingeln beendet (Benachrichtigung)") }.start()
+                updateNotification()
+            }
+            return START_STICKY
+        }
+
         val notification = buildNotification(statusText())
         if (Build.VERSION.SDK_INT >= 34) {
             // Android 14+: location access from a FGS requires the location type —
@@ -104,23 +131,35 @@ class SyncService : Service() {
         return START_STICKY
     }
 
-    /** Most recent foreground package from usage events (last 30 s),
-     *  ignoring our own windows. Used to prime the watcher state after a
-     *  process restart, when no window-change event has fired yet. */
+    /** Most recent foreground package from usage events, ignoring our own
+     *  windows. Used to prime the watcher state after a process restart,
+     *  when no window-change event has fired yet — a kid sitting in the
+     *  same 20-minute video produces NO fresh event, so a short window
+     *  would leave the revived engine blind until the next app switch.
+     *  Hence: replay a long window with resume/pause semantics and arrive
+     *  at the foreground that is most likely on top right NOW. */
     private fun primeFg(): String? = try {
         val usm = getSystemService(USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
-        val events = usm.queryEvents(System.currentTimeMillis() - 30_000, System.currentTimeMillis())
+        val events = usm.queryEvents(System.currentTimeMillis() - 30 * 60_000L, System.currentTimeMillis())
         val ev = android.app.usage.UsageEvents.Event()
-        var last: String? = null
+        var top: String? = null
         while (events.hasNextEvent()) {
             events.getNextEvent(ev)
-            if (ev.eventType == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND &&
-                ev.packageName != packageName
-            ) {
-                last = ev.packageName
+            val pkg = ev.packageName ?: continue
+            when (ev.eventType) {
+                android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                    if (pkg != packageName && pkg != "com.android.systemui") top = pkg
+                }
+                // a later pause of the same package closes it — the next
+                // resume wins, so ancient resumes never resurrect dead apps
+                android.app.usage.UsageEvents.Event.MOVE_TO_BACKGROUND -> {
+                    if (top != null && (pkg == top || pkg == packageName || pkg == "com.android.systemui")) {
+                        if (pkg == top) top = null
+                    }
+                }
             }
         }
-        last
+        top
     } catch (_: Throwable) {
         null
     }
@@ -174,6 +213,11 @@ class SyncService : Service() {
                         lastTileRefresh = now
                         BudgetTileService.requestRefresh(this@SyncService)
                         BudgetWidget.refreshIfChanged(this@SyncService)
+                        BudgetBadge.update(
+                            this@SyncService,
+                            Engine.screenRemainingMin().coerceAtLeast(0),
+                            Engine.musicRemainingMin(),
+                        )
                     }
 
                     val delta = (now - lastTickAt).coerceIn(0, 10_000)
@@ -204,7 +248,12 @@ class SyncService : Service() {
                     }
                     lastQuery = now
 
-                    val fg = if (ForegroundState.serviceConnected) ForegroundState.packageName else stickyFg
+                    // a11y is the live source — but right after a process
+                    // revival it can be CONNECTED while still silent (the
+                    // kid sits in the same video, no window change). Then
+                    // the primed/replayed sticky state must fill the gap,
+                    // or the engine stays blind until the next app switch.
+                    val fg = ForegroundState.packageName ?: stickyFg
 
                     // after a process restart the accessibility state stays
                     // empty until the next window change — prime the sticky
@@ -218,8 +267,11 @@ class SyncService : Service() {
                     }
 
                     // our own main screen is always allowed — a wall from a
-                    // previously blocked app must never linger over it
-                    if (fg != null && fg == packageName) {
+                    // previously blocked app must never linger over it. The
+                    // resumed flag is load-bearing: while the gate dialog is
+                    // open, a11y latches SYSTEM packages (keyboard/autofill),
+                    // so fg alone would keep the wall glued over the PIN row
+                    if (fg != null && (fg == packageName || MainActivity.resumed)) {
                         dismissOverlay()
                         ProtectWall.dismissCover(this@SyncService)
                         overlayShownFor = null
@@ -444,6 +496,17 @@ class SyncService : Service() {
 
     private fun statusText(): String {
         Engine.loadCounters()
+        // a dead pairing token outranks every other status: without it no
+        // grants, commands or reports arrive — the carrier must show it
+        if (Store.lastAuthFailAt > 0) {
+            return getString(R.string.notif_auth_expired)
+        }
+        // backend/app version mismatch is equally fundamental
+        if (Store.apiIssue.isNotEmpty()) {
+            return getString(
+                if (Store.apiIssue == "app-old") R.string.notif_app_old else R.string.notif_server_old,
+            )
+        }
         val block = Engine.activeBlock()
         return buildString {
             if (Store.remoteLocked) {
@@ -458,6 +521,19 @@ class SyncService : Service() {
                 if (music != Int.MAX_VALUE) {
                     append(getString(R.string.notif_music_left, music.coerceAtLeast(0)))
                 }
+            }
+            // a hours-long silence means stale numbers — warn on the tile
+            val last = Store.lastOkAt
+            if (last > 0 && System.currentTimeMillis() - last > 60 * 60_000L) {
+                append(" · ").append(getString(R.string.notif_no_contact))
+            }
+            // settings-grace countdown: the open window was invisible state —
+            // the parent should SEE how long settings stay unlocked
+            val graceLeftMin =
+                (Store.settingsGraceUntil - System.currentTimeMillis()) / 60_000
+            if (graceLeftMin > 0) {
+                append(" ")
+                append(getString(R.string.notif_settings_grace, graceLeftMin + 1))
             }
         }
     }
@@ -489,8 +565,10 @@ class SyncService : Service() {
         call.execute().use { resp ->
             if (!resp.isSuccessful) {
                 Log.w(TAG, "sse connect failed: ${resp.code}")
+                if (resp.code == 401 || resp.code == 403) Store.noteAuthFail()
                 return@withContext
             }
+            Store.noteAuthOk()
             Log.i(TAG, "sse connected")
             val source = resp.body?.source() ?: return@withContext
             val started = System.currentTimeMillis()
@@ -586,6 +664,12 @@ class SyncService : Service() {
         for (i in 0 until cmds.length()) {
             val cmd = cmds.optJSONObject(i) ?: continue
             val id = cmd.optString("id")
+            // One command executes EXACTLY once per process: SSE (~1 s), the
+            // 45 s poll and the start catch-up can all fetch the same rows
+            // while the 'done' patch is still in flight — every duplicate
+            // re-ran the toggle. 2027-01-01: one queued Klingeln press
+            // became 12 overlapping ring() calls and an unstoppable alarm.
+            if (id.isNotEmpty() && !doneCommandIds.add(id)) continue
             val payload = cmd.optJSONObject("payload")
             when (cmd.optString("type")) {
                 "sync" -> try { syncOnce() } catch (_: Throwable) {}
@@ -598,9 +682,24 @@ class SyncService : Service() {
                         PbApi.postEvent("ping", "Kein Standort verfügbar (Berechtigung prüfen)")
                     }
                 }
+                "ring_stop" -> {
+                    // explicit stop from the console's "Klingeln beenden"
+                    // button — never toggles, silences whatever runs
+                    Ringer.stop()
+                    PbApi.postEvent("ring", "Klingeln beendet (Konsole)")
+                }
                 "ring" -> {
-                    Ringer.ring(applicationContext)
-                    PbApi.postEvent("ring", "Klingelton gestartet (30 s)")
+                    // toggle: legacy console compatibility — one button sent
+                    // "ring" for both directions. The new console sends
+                    // ring_stop for stopping; this stays a toggle so a stale
+                    // browser tab can still silence a running ring.
+                    if (Ringer.isRinging()) {
+                        Ringer.stop()
+                        PbApi.postEvent("ring", "Klingeln beendet (Konsole)")
+                    } else {
+                        Ringer.ring(applicationContext)
+                        PbApi.postEvent("ring", "Klingelton gestartet (30 s)")
+                    }
                 }
                 "lock" -> {
                     Store.remoteLocked = true
@@ -609,7 +708,19 @@ class SyncService : Service() {
                 }
                 "unlock" -> {
                     Store.remoteLocked = false
-                    PbApi.postEvent("unlocked", "Gerät entsperrt")
+                    // an unlock must free the device NOW — so it also
+                    // suspends a running time window until it would have
+                    // naturally ended (bedtime windows etc.)
+                    val window = Engine.runningWindow()
+                    if (window != null) {
+                        Store.blockGraceUntilMs = window.endMs
+                        PbApi.postEvent(
+                            "unlocked",
+                            "Gerät entsperrt — Zeitfenster „${window.name}“ bis ${window.endHHmm} ausgesetzt",
+                        )
+                    } else {
+                        PbApi.postEvent("unlocked", "Gerät entsperrt")
+                    }
                     updateNotification()
                 }
                 "pause" -> {
@@ -639,7 +750,11 @@ class SyncService : Service() {
                     }
                 }
             }
-            if (id.isNotEmpty()) PbApi.commandDone(id)
+            if (id.isNotEmpty()) {
+                // ack failed (network) → un-mark so the next poll retries;
+                // with the dedup guard a retry can no longer stack toggles
+                if (!PbApi.commandDone(id)) doneCommandIds.remove(id)
+            }
         }
     }
 
@@ -648,6 +763,9 @@ class SyncService : Service() {
     private suspend fun syncOnce() = withContext(Dispatchers.IO) {
         var ok = PbApi.heartbeat()
         var policyChanged = false
+        // compatibility handshake first — a mismatched backend explains
+        // every weirdness that follows, and belongs on the status surfaces
+        Store.apiIssue = try { PbApi.apiIssue() ?: "" } catch (_: Throwable) { Store.apiIssue }
         val fetchedPolicy = PbApi.fetchPolicy()
         if (fetchedPolicy == null) {
             Log.w(TAG, "sync: policy fetch returned null (see GET log above)")
@@ -696,17 +814,23 @@ class SyncService : Service() {
     private fun createChannels() {
         if (Build.VERSION.SDK_INT >= 26) {
             val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+            // no launcher badge for the always-on tile: OneUI would show a
+            // permanent "1" on the app icon — the FGS duty is fulfilled by
+            // the shade notification alone
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, getString(R.string.channel_sync), NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CHANNEL_ID, getString(R.string.channel_sync), NotificationManager.IMPORTANCE_LOW).apply {
+                    setShowBadge(false)
+                },
             )
+            // reminders are one-shot and worth seeing — keep their badge
             nm.createNotificationChannel(
-                NotificationChannel(WARN_CHANNEL_ID, "Erinnerungen", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(WARN_CHANNEL_ID, getString(R.string.channel_warn), NotificationManager.IMPORTANCE_DEFAULT),
             )
         }
     }
 
-    private fun buildNotification(text: String): Notification =
-        NotificationCompat.Builder(this, CHANNEL_ID)
+    private fun buildNotification(text: String): Notification {
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_funkstille)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(text)
@@ -720,8 +844,29 @@ class SyncService : Service() {
             )
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
+            // while a find-my-phone ring plays, the shade gets a stop button —
+            // silencing must not require opening anything
+            .setPriority(
+                if (Ringer.isRinging()) {
+                    NotificationCompat.PRIORITY_DEFAULT
+                } else {
+                    NotificationCompat.PRIORITY_LOW
+                },
+            )
+        if (Ringer.isRinging()) {
+            builder.addAction(
+                0,
+                getString(R.string.stop_ring),
+                android.app.PendingIntent.getService(
+                    this,
+                    1,
+                    Intent(this, SyncService::class.java).setAction(ACTION_STOP_RING),
+                    android.app.PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+        }
+        return builder.build()
+    }
 
     override fun onDestroy() {
         loopsRunning = false
@@ -734,11 +879,15 @@ class SyncService : Service() {
 
     companion object {
         private const val TAG = "SyncService"
-        private const val CHANNEL_ID = "sync"
+        // _v2: channel settings are immutable after creation — the old
+        // "sync" channel was born with badges on (OneUI showed a permanent
+        // "1"), so the badge-less variant needs a fresh channel id
+        private const val CHANNEL_ID = "sync_v2"
         private const val WARN_CHANNEL_ID = "warn"
         private const val NOTIF_ID = 1
         const val ACTION_LOOPS_ONLY = "de.nemiah.funkstille.LOOPS_ONLY"
         const val ACTION_SYNCED = "de.nemiah.funkstille.SYNCED"
+        const val ACTION_STOP_RING = "de.nemiah.funkstille.STOP_RING"
 
         fun start(context: Context, loopsOnly: Boolean = false) {
             val intent = Intent(context, SyncService::class.java)

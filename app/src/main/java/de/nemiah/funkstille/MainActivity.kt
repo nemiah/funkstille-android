@@ -86,16 +86,39 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.buttonPair).setOnClickListener { attemptPair() }
 
+        // silence a find-my-phone ring straight from the app — unconditional:
+        // whatever the Ringer holds must die, even in a half-torn state
+        findViewById<Button>(R.id.buttonStopRing).setOnClickListener {
+            val wasRinging = Ringer.isRinging()
+            Ringer.stop()
+            if (wasRinging) {
+                Thread { PbApi.postEvent("ring", "Klingeln beendet (App)") }.start()
+            }
+            renderState()
+        }
+
+        // floating budget badge — shows both remaining times over every
+        // app; console-configured per device via the policy (badge_visible)
+        // so the kid cannot toggle it
+
         buttonCloseGate.setOnClickListener {
             gateUnlocked = false
             // closing the access must NOT leave a pause running — the parent
-            // is done using the phone, the fences go back up right now
+            // is done using the phone, the fences go back up right now.
+            // The settings-grace belongs to the SAME basket: it once kept
+            // running for up to 10 min after "close", leaving the settings
+            // (and their system dialogs) openable while everyone believed
+            // the gate was shut.
             if (Engine.paused()) {
                 Store.pauseUntilMs = 0
                 Thread {
                     PbApi.reportPauseState(null)
                     PbApi.postEvent("unpaused", "Pause beendet (Eltern-Zugang geschlossen)")
                 }.start()
+            }
+            if (System.currentTimeMillis() < Store.settingsGraceUntil) {
+                Store.settingsGraceUntil = 0L
+                Thread { PbApi.postEvent("info", "Einstellungs-Freigabe beendet (Eltern-Zugang geschlossen)") }.start()
             }
             renderState()
             Toast.makeText(this, R.string.gate_closed_toast, Toast.LENGTH_SHORT).show()
@@ -160,7 +183,9 @@ class MainActivity : AppCompatActivity() {
             showGateDialog()
             true
         }
-        statusBox.findViewById<Button>(R.id.buttonGate).setOnClickListener {
+        // scoped lookup would break the tablet layout (the gate button lives
+        // in the header row there) — activity-wide lookup is layout-agnostic
+        findViewById<Button>(R.id.buttonGate).setOnClickListener {
             showGateDialog()
         }
 
@@ -200,9 +225,43 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** True while OUR MainActivity is visibly resumed — a block wall over
+     *  the parent gate is a bug, not protection. a11y-based foreground
+     *  detection latches system packages (autofill/ext.services) while the
+     *  gate dialog + keyboard are open, so the watcher needs this signal
+     *  independent of the event stream. */
+    companion object {
+        @Volatile var resumed = false
+    }
+
+    // 1-s visibility heartbeat for the stop-ring emergency button — a ring
+    // can start via console command while this activity sits in the foreground
+    private val ringUi = android.os.Handler(android.os.Looper.getMainLooper())
+    private val ringUiTick = object : Runnable {
+        override fun run() {
+            findViewById<Button>(R.id.buttonStopRing).visibility =
+                if (Ringer.isRinging()) Button.VISIBLE else Button.GONE
+            ringUi.postDelayed(this, 1000)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        resumed = true
+        // the floating badge would float over OUR status card — gone instantly
+        BudgetBadge.hide(this)
         renderState()
+        // emergency stop-ring button: a ring command can land any moment —
+        // while the activity is open, its visibility must track the Ringer
+        // within ~1 s, not on the next watcher renderState
+        ringUi.removeCallbacks(ringUiTick)
+        ringUi.post(ringUiTick)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        resumed = false
+        ringUi.removeCallbacks(ringUiTick)
     }
 
     override fun onDestroy() {
@@ -437,6 +496,10 @@ class MainActivity : AppCompatActivity() {
         pairBox.visibility = if (paired) LinearLayout.GONE else LinearLayout.VISIBLE
         statusBox.visibility = if (paired) LinearLayout.VISIBLE else LinearLayout.GONE
 
+        // the stop-ring button is emergency UI: it only exists while ringing
+        findViewById<Button>(R.id.buttonStopRing).visibility =
+            if (Ringer.isRinging()) Button.VISIBLE else Button.GONE
+
         // management UI: only before pairing (initial setup, parent in hand)
         // or after a successful Eltern-PIN gate. The kid sees status only.
         val showManagement = !paired || gateUnlocked
@@ -480,7 +543,14 @@ class MainActivity : AppCompatActivity() {
 
         val pm = getSystemService(POWER_SERVICE) as PowerManager
         val batteryOk = pm.isIgnoringBatteryOptimizations(packageName)
-        statusBtn(buttonBattery, batteryOk, R.string.battery_ok, R.string.battery_button)
+        // OneUI kills Funkstille even while the AOSP whitelist says "fine" —
+        // surface the honest kill tally instead of the lying green checkmark
+        val killsToday = Store.processDeathsToday()
+        if (batteryOk && killsToday >= 2) {
+            buttonBattery.text = getString(R.string.battery_kill_warn, killsToday)
+        } else {
+            statusBtn(buttonBattery, batteryOk, R.string.battery_ok, R.string.battery_button)
+        }
 
         val dpm = getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager
         val adminActive =
@@ -496,7 +566,6 @@ class MainActivity : AppCompatActivity() {
         )
 
         if (!paired) return
-
         val policy = Policy.cached()
         if (policy != null) {
             findViewById<TextView>(R.id.budgetCaptionScreen).text =
@@ -521,12 +590,27 @@ class MainActivity : AppCompatActivity() {
             }
 
         val last = Store.lastOkAt
-        statusSync.text = if (last > 0) {
-            val fmt = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-            getString(R.string.last_sync, fmt.format(Date(last)))
-        } else {
-            getString(R.string.syncing)
+        // connection health is part of the status: a dead token or a long
+        // silence must be VISIBLE on the device, not just in logcat
+        val authDead = Store.lastAuthFailAt > 0
+        val stale = last > 0 && System.currentTimeMillis() - last > 30 * 60_000L
+        statusSync.text = when {
+            authDead -> getString(R.string.sync_auth_expired)
+            Store.apiIssue == "app-old" -> getString(R.string.sync_app_old)
+            Store.apiIssue == "server-old" -> getString(R.string.sync_server_old)
+            stale -> getString(
+                R.string.sync_stale,
+                SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(last)),
+            )
+            last > 0 -> getString(R.string.last_sync, SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(last)))
+            else -> getString(R.string.syncing)
         }
+        statusSync.setTextColor(
+            when {
+                authDead || stale || Store.apiIssue.isNotEmpty() -> 0xFFFBBF24.toInt() // amber — same warn color as the checklist
+                else -> 0xFFE5E7EB.toInt()
+            },
+        )
     }
 
     private fun notifListenerEnabled(): Boolean {

@@ -8,12 +8,14 @@
     android:orientation="vertical"
     android:padding="52dp">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="📵"
-        android:textSize="76sp"
-        android:paddingBottom="20dp" />
+    <!-- brand glyph instead of the old 📵 emoji — the wall's message lives
+         in the title/subtitle lines below -->
+    <ImageView
+        android:layout_width="92dp"
+        android:layout_height="92dp"
+        android:src="@drawable/ic_lotus"
+        android:contentDescription="@string/app_name"
+        android:paddingBottom="16dp" />
 
     <TextView
         android:id="@+id/blockTitle"
@@ -93,7 +95,7 @@
 
         <EditText
             android:id="@+id/blockPinInput"
-            android:layout_width="180dp"
+            android:layout_width="150dp"
             android:layout_height="wrap_content"
             android:inputType="numberPassword"
             android:imeOptions="actionDone"
@@ -105,9 +107,10 @@
 
         <Button
             android:id="@+id/blockPinButton"
-            android:layout_width="wrap_content"
+            android:layout_width="88dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="14dp"
+            android:maxLines="1"
             android:textSize="16sp"
             android:text="@string/protect_pin_ok" />
     </LinearLayout>

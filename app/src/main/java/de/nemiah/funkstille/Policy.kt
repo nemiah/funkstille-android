@@ -11,6 +11,8 @@ class Policy private constructor(
     val musicReset: String,
     val warnAt: List<Int>,
     val bonusCap: Int,
+    val badgeVisible: Boolean,
+    val badgePosition: String,
     val raw: JSONObject,
 ) {
     companion object {
@@ -24,6 +26,8 @@ class Policy private constructor(
                 (0 until ja.length()).mapNotNull { ja.optInt(it, -1).takeIf { n -> n > 0 } }
             } ?: emptyList(),
             bonusCap = json.optInt("bonus_cap", 0),
+            badgeVisible = json.optBoolean("badge_visible", false),
+            badgePosition = json.optString("badge_position", "top_right"),
             raw = json,
         )
 

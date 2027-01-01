@@ -15,6 +15,19 @@ class FgWatchService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         ForegroundState.serviceConnected = true
+        try {
+            // OneUI kills our process even while whitelisted (doze list AND
+            // standby bucket are irrelevant to its own device-care layer).
+            // The OS rebinds the accessibility service right away — which
+            // revives the process but NOT the sync service. Piggyback on
+            // the rebind: pull the sync service up too instead of waiting
+            // for the 15-minute WorkManager watchdog.
+            // loopsOnly=true: no command catch-up, no extra network — the
+            // watcher and the ticks are what matters here.
+            SyncService.start(this, loopsOnly = true)
+        } catch (_: Throwable) {
+            // never let a bookkeeping error kill the a11y connection
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {

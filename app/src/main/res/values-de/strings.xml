@@ -11,8 +11,10 @@
     <string name="usage_access_button">Nutzungszugriff aktivieren…</string>
     <string name="usage_access_ok">Nutzungszugriff aktiv ✓</string>
     <string name="manual_sync">Jetzt synchronisieren</string>
+    <string name="stop_ring">Klingeln stoppen</string>
     <string name="not_paired">Nicht gekoppelt</string>
     <string name="channel_sync">Synchronisierung</string>
+    <string name="channel_warn">Erinnerungen</string>
     <string name="sync_notification">Funkstille läuft und synchronisiert mit der Elternkonsole.</string>
 
     <!-- Block overlay -->
@@ -34,6 +36,7 @@
     <string name="notif_access_ok">Musik-/Mediensteuerung aktiv ✓</string>
     <string name="battery_button">Akku-Ausnahme anfragen…</string>
     <string name="battery_ok">Akku-Ausnahme aktiv ✓</string>
+    <string name="battery_kill_warn">⚠️ Gerät beendet Funkstille (%1$d× heute) — zu „Nie schlafende Apps“ hinzufügen</string>
     <string name="admin_button">Geräteschutz aktivieren…</string>
     <string name="admin_ok">Geräteschutz aktiv ✓</string>
     <string name="admin_disable_warning">Funkstille schützt dieses Gerät. Deaktivieren?</string>
@@ -84,13 +87,22 @@
     <string name="status_paused_suffix"> · ⏸️ Pause noch %1$d Min</string>
     <string name="last_sync">Letzter Sync: %1$s</string>
     <string name="syncing">Synchronisiere…</string>
+    <string name="sync_auth_expired">⚠️ Anmeldung abgelaufen — Eltern müssen aus der Konsole neu koppeln</string>
+    <string name="sync_stale">⚠️ Kein Serverkontakt seit %1$s — Zeiten können veraltet sein</string>
+    <string name="sync_server_old">⚠️ Server-Backend zu alt für diese App — Eltern bitte Backend aktualisieren</string>
+    <string name="sync_app_old">⚠️ Diese App ist zu alt für den Server — Eltern bitte App-Update einspielen</string>
     <string name="admin_add_explanation">Aktiviere den Geräteschutz, damit Funkstille nicht einfach deinstalliert werden kann.</string>
     <string name="failed_fmt">Fehlgeschlagen: %1$s</string>
     <string name="notif_locked">🔒 Gerät von der Konsole gesperrt</string>
+    <string name="notif_auth_expired">⚠️ Anmeldung abgelaufen — Eltern bitte neu koppeln</string>
+    <string name="notif_no_contact">⚠️ Kein Serverkontakt</string>
+    <string name="notif_server_old">⚠️ Server zu alt — Backend aktualisieren</string>
+    <string name="notif_app_old">⚠️ Funkstille-App zu alt — Update nötig</string>
     <string name="notif_paused">⏸️ Pause aktiv — noch %1$d Min</string>
     <string name="notif_block_until">⏰ %1$s bis %2$s</string>
     <string name="notif_screen_left">Bildschirm %1$d Min übrig</string>
     <string name="notif_music_left"> · Musik %1$d Min</string>
+    <string name="notif_settings_grace"> · ⚙️ Einstellungen frei (~%1$d Min)</string>
     <string name="tile_label">Bildschirmzeit</string>
     <string name="tile_state_fmt">%1$d Min übrig</string>
     <string name="tile_no_policy">Funkstille</string>

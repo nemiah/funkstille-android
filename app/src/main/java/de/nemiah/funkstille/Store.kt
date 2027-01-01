@@ -28,9 +28,11 @@ object Store {
     private const val KEY_DEVICE_NAME = "deviceName"
     private const val KEY_POLICY = "policyJson"
     private const val KEY_LAST_OK = "lastOkAt"
+    private const val KEY_LAST_AUTH_FAIL = "lastAuthFailAt"
     private const val KEY_SCREEN_GRANTED = "screenGrantedMin"
     private const val KEY_MUSIC_GRANTED = "musicGrantedMin"
     private const val KEY_PAUSE_UNTIL = "pauseUntilMs"
+    private const val KEY_BLOCK_GRACE_UNTIL = "blockGraceUntilMs"
     private const val KEY_REMOTE_LOCK = "remoteLocked"
     private const val KEY_COUNTER_DAY = "counterDay"
     private const val KEY_SCREEN_USED = "screenUsedMs"
@@ -38,6 +40,11 @@ object Store {
     private const val KEY_WARNED = "warnedSet"
     private const val KEY_APP_SYNC_FP = "appSyncFingerprint"
     private const val KEY_APP_SYNC_AT = "lastAppSyncAt"
+    private const val KEY_PROC_BIRTHS = "procBirths"
+    private const val KEY_PROC_BIRTH_DAY = "procBirthsDay"
+    private const val KEY_KILL_HINT_DAY = "killHintDay"
+    private const val KEY_CRASH_MARKER = "crashMarker"
+    private const val KEY_API_ISSUE = "apiIssue"
 
     val isPaired: Boolean get() = !token.isNullOrEmpty()
 
@@ -61,6 +68,28 @@ object Store {
         get() = prefs.getLong(KEY_LAST_OK, 0)
         set(v) = prefs.edit().putLong(KEY_LAST_OK, v).apply()
 
+    /** >0 — the last server answer was 401/403: the pairing token is dead
+     *  and every remote feature (grants, counting reports, commands) is
+     *  stumm until a parent re-pairs or injects a fresh token. The UI
+     *  must SHOW this instead of quietly serving stale numbers. */
+    var lastAuthFailAt: Long
+        get() = prefs.getLong(KEY_LAST_AUTH_FAIL, 0)
+        set(v) = prefs.edit().putLong(KEY_LAST_AUTH_FAIL, v).apply()
+
+    /** '' | server-old | app-old — set by the /api/funkstille/info
+     *  handshake in syncOnce; the status displays surface it. */
+    var apiIssue: String
+        get() = prefs.getString(KEY_API_ISSUE, "") ?: ""
+        set(v) = prefs.edit().putString(KEY_API_ISSUE, v).apply()
+
+    fun noteAuthOk() {
+        if (lastAuthFailAt != 0L) lastAuthFailAt = 0L
+    }
+
+    fun noteAuthFail() {
+        lastAuthFailAt = System.currentTimeMillis()
+    }
+
     var screenGrantedMin: Int
         get() = prefs.getInt(KEY_SCREEN_GRANTED, 0)
         set(v) = prefs.edit().putInt(KEY_SCREEN_GRANTED, v).apply()
@@ -77,9 +106,54 @@ object Store {
         get() = prefs.getBoolean(KEY_REMOTE_LOCK, false)
         set(v) = prefs.edit().putBoolean(KEY_REMOTE_LOCK, v).apply()
 
+    /** Console "unlock" suspends a running time window until its natural
+     *  end — stamps that end here. Stale (past) values are inert. */
+    var blockGraceUntilMs: Long
+        get() = prefs.getLong(KEY_BLOCK_GRACE_UNTIL, 0)
+        set(v) = prefs.edit().putLong(KEY_BLOCK_GRACE_UNTIL, v).apply()
+
     var counterDay: String
         get() = prefs.getString(KEY_COUNTER_DAY, "") ?: ""
         set(v) = prefs.edit().putString(KEY_COUNTER_DAY, v).apply()
+
+    /** OneUI kills our process even on the AOSP doze whitelist — Samsung's
+     *  "background usage limits" layer is not publicly queryable. But its
+     *  work is measurable: every process birth after the first of the day
+     *  means the previous process died before its time. Counting births
+     *  gives an honest daily kill tally. */
+    private var procBirths: Int
+        get() = prefs.getInt(KEY_PROC_BIRTHS, 0)
+        set(v) = prefs.edit().putInt(KEY_PROC_BIRTHS, v).apply()
+
+    private var procBirthsDay: String
+        get() = prefs.getString(KEY_PROC_BIRTH_DAY, "") ?: ""
+        set(v) = prefs.edit().putString(KEY_PROC_BIRTH_DAY, v).apply()
+
+    /** Register this process birth; returns the number of DEATHS it implies
+     *  for today (first birth of the day implies zero). */
+    fun noteProcessBirth(): Int {
+        val today = todayLocal()
+        val births = if (procBirthsDay == today) procBirths + 1 else 1
+        procBirths = births
+        procBirthsDay = today
+        return births - 1
+    }
+
+    /** Today's kill tally without registering anything (display only). */
+    fun processDeathsToday(): Int =
+        if (procBirthsDay == todayLocal()) (procBirths - 1).coerceAtLeast(0) else 0
+
+    /** once-per-day guard for the console hint event */
+    var killHintDoneDay: String
+        get() = prefs.getString(KEY_KILL_HINT_DAY, "") ?: ""
+        set(v) = prefs.edit().putString(KEY_KILL_HINT_DAY, v).apply()
+
+    /** Crashes must be distinguishable from OEM kills: the uncaught handler
+     *  punches a marker BEFORE the process dies, the next birth ships it to
+     *  the console feed. Synchronous write — async apply() may not flush. */
+    var crashMarker: String
+        get() = prefs.getString(KEY_CRASH_MARKER, "") ?: ""
+        set(v) = prefs.edit().putString(KEY_CRASH_MARKER, v).commit().let { } // commit: crash path must flush
 
     var screenUsedMs: Long
         get() = prefs.getLong(KEY_SCREEN_USED, 0)

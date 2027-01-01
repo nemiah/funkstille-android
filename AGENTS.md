@@ -101,7 +101,13 @@ overlay, the media pause loop, and the PiP silencing all share it.
   guaranteed to fire (Nothing OS' "Deactivate & uninstall" bypasses the
   dialog entirely). That is why *protected surfaces* exist — never make
   uninstall protection depend solely on receiver callbacks.
-- **Overlay routing**: reason `protected` uses the focusable Activity variant
+- **Tablet layout**: `layout-sw600dp/activity_main.xml` is a FULL variant of
+  the phone layout (left half = wordmark with the lotus at 80% column width,
+  right half = buttons, budget bars, sync, setup checklist). Keep BOTH layout
+  files in sync when touching `activity_main.xml`. Button lookups must use
+  activity-wide `findViewById`, never container-scoped ones — the gate
+  button lives outside `statusBox` on tablets (a scoped lookup crashed the
+  app in a launch loop once).
   **plus** the instant SAW cover (`ProtectWall`, driven by the a11y event
   stream). The wall carries a PIN row (parent unlocks a 10-min grace,
   `Store.settingsGraceUntil`) with three hard-won rules: (1) BACK is

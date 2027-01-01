@@ -12,8 +12,10 @@
     <string name="usage_access_button">Enable usage access…</string>
     <string name="usage_access_ok">Usage access enabled ✓</string>
     <string name="manual_sync">Sync now</string>
+    <string name="stop_ring">Stop ringing</string>
     <string name="not_paired">Not paired</string>
     <string name="channel_sync">Synchronization</string>
+    <string name="channel_warn">Reminders</string>
     <string name="sync_notification">Funkstille is running and syncing with the parent console.</string>
 
     <!-- Block overlay -->
@@ -35,6 +37,7 @@
     <string name="notif_access_ok">Music/media control enabled ✓</string>
     <string name="battery_button">Request battery exception…</string>
     <string name="battery_ok">Battery exception active ✓</string>
+    <string name="battery_kill_warn">⚠️ Device keeps ending Funkstille (%1$d× today) — add it to “Never sleeping apps”</string>
     <string name="admin_button">Enable device protection…</string>
     <string name="admin_ok">Device protection active ✓</string>
     <string name="admin_disable_warning">Funkstille protects this device. Deactivate?</string>
@@ -85,13 +88,22 @@
     <string name="status_paused_suffix"> · ⏸️ pause %1$d min left</string>
     <string name="last_sync">Last sync: %1$s</string>
     <string name="syncing">Syncing…</string>
+    <string name="sync_auth_expired">⚠️ Sign-in expired — a parent must re-pair from the console</string>
+    <string name="sync_stale">⚠️ No server contact since %1$s — times may be outdated</string>
+    <string name="sync_server_old">⚠️ Server backend too old for this app — a parent must update the backend</string>
+    <string name="sync_app_old">⚠️ This app is too old for the server — a parent must install the app update</string>
     <string name="admin_add_explanation">Enable device protection so Funkstille cannot simply be uninstalled.</string>
     <string name="failed_fmt">Failed: %1$s</string>
     <string name="notif_locked">🔒 Device locked from the console</string>
+    <string name="notif_auth_expired">⚠️ Sign-in expired — a parent must re-pair</string>
+    <string name="notif_no_contact">⚠️ No server contact</string>
+    <string name="notif_server_old">⚠️ Server too old — update the backend</string>
+    <string name="notif_app_old">⚠️ Funkstille app too old — update required</string>
     <string name="notif_paused">⏸️ Pause active — %1$d min left</string>
     <string name="notif_block_until">⏰ %1$s until %2$s</string>
     <string name="notif_screen_left">Screen %1$d min left</string>
     <string name="notif_music_left"> · Music %1$d min</string>
+    <string name="notif_settings_grace"> · ⚙️ Settings unlocked (~%1$d min)</string>
     <string name="tile_label">Screen time</string>
     <string name="tile_state_fmt">%1$d min left</string>
     <string name="tile_no_policy">Funkstille</string>

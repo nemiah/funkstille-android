@@ -3,6 +3,7 @@ package de.nemiah.funkstille
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.provider.Settings
 import android.util.Log
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -68,6 +69,13 @@ object Engine {
             Store.screenUsedMs = 0L
             Store.musicUsedMs = 0L
             Store.warnedSet = emptySet()
+            // yesterday's grants must die with the day — overnight syncs can
+            // fail for hours (Doze, server timeouts) while refreshGrants()
+            // is server-authoritative anyway and restores today's sum on
+            // the first successful sync. Without this, bonus minutes from
+            // yesterday survived the midnight rollover.
+            Store.screenGrantedMin = 0
+            Store.musicGrantedMin = 0
             CounterReporter.invalidateTracking()
         }
         screenUsedMs = Store.screenUsedMs
@@ -121,7 +129,8 @@ object Engine {
         return if (rules.length() == 0) "available" else "restricted"
     }
 
-    fun activeBlock(now: Calendar = Calendar.getInstance()): Block? {
+    /** raw lookup of the schedule entry currently in effect (no grace) */
+    private fun matchBlockJSON(now: Calendar): JSONObject? {
         val p = Policy.cached() ?: return null
         val blocks = p.raw.optJSONArray("time_blocks") ?: return null
         val nowMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
@@ -142,15 +151,46 @@ object Engine {
                 nowMinutes >= start || nowMinutes < end // midnight crossing, e.g. 21:00–07:00
             }
             if (!inWindow) continue
-
-            return Block(
-                name = b.optString("name", "Zeitfenster"),
-                includeAvailable = b.optBoolean("include_available", false),
-                musicAllowed = b.optBoolean("music_allowed", true),
-                endHHmm = b.optString("end", "00:00"),
-            )
+            return b
         }
         return null
+    }
+
+    fun activeBlock(now: Calendar = Calendar.getInstance()): Block? {
+        val b = matchBlockJSON(now) ?: return null
+        // console "unlock" suspends the running window until it would
+        // naturally end — while the grace lasts the window is a no-op
+        if (Store.blockGraceUntilMs > now.timeInMillis) return null
+        return Block(
+            name = b.optString("name", "Zeitfenster"),
+            includeAvailable = b.optBoolean("include_available", false),
+            musicAllowed = b.optBoolean("music_allowed", true),
+            endHHmm = b.optString("end", "00:00"),
+        )
+    }
+
+    /** The window currently running, ignoring any unlock grace — paired
+     *  with its natural end timestamp. Midnight-crossing windows end at
+     *  the next occurrence of their end time (at 06:00 a 21:00–07:00
+     *  window ends TODAY 07:00, at 22:00 it ends TOMORROW). */
+    class RunningWindow(val name: String, val endHHmm: String, val endMs: Long)
+
+    fun runningWindow(): RunningWindow? {
+        val now = Calendar.getInstance()
+        val b = matchBlockJSON(now) ?: return null
+        val endMin = parseHHmm(b.optString("end", "00:00"))
+        val end = (now.clone() as Calendar).apply {
+            set(Calendar.HOUR_OF_DAY, endMin / 60)
+            set(Calendar.MINUTE, endMin % 60)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        if (end.timeInMillis <= now.timeInMillis) end.add(Calendar.DAY_OF_YEAR, 1)
+        return RunningWindow(
+            b.optString("name", "Zeitfenster"),
+            b.optString("end", "00:00"),
+            end.timeInMillis,
+        )
     }
 
     private fun parseHHmm(s: String): Int {
@@ -178,18 +218,42 @@ object Engine {
 
     fun isProtectedSurface(pkg: String): Boolean = pkg in protectedPkgs
 
+    // cached package name of the ACTIVE input method — the keyboard is a
+    // critical surface: a budget-out wall over the IME made PIN entry
+    // impossible, locking the parent out of their own unlock path
+    @Volatile private var imePkgCache: String? = null
+    private fun currentImePkg(context: Context): String? {
+        imePkgCache?.let { return it }
+        val flat = try {
+            Settings.Secure.getString(
+                context.contentResolver,
+                Settings.Secure.DEFAULT_INPUT_METHOD,
+            )
+        } catch (_: Throwable) {
+            null
+        } ?: return null
+        imePkgCache = ComponentName.unflattenFromString(flat)?.packageName
+        return imePkgCache
+    }
+
     fun decide(context: Context, pkg: String): Decision {
         // 0. parent pause / remote lock
         if (Store.remoteLocked) {
-            if (isCritical(context, pkg) || pkg == context.packageName) {
+            if (isCritical(context, pkg) || pkg == context.packageName ||
+                pkg == currentImePkg(context)
+            ) {
                 return Decision(true)
             }
             return Decision(false, "remote_lock", null)
         }
         if (paused()) return Decision(true)
 
-        // 1. never block critical system surfaces
-        if (isCritical(context, pkg) || pkg == context.packageName) return Decision(true)
+        // 1. never block critical system surfaces — including the keyboard
+        if (isCritical(context, pkg) || pkg == context.packageName ||
+            pkg == currentImePkg(context)
+        ) {
+            return Decision(true)
+        }
 
         // 1b. tamper-critical surfaces — needs the parent (PIN grace window).
         // They NEVER fall through to app_rules: an explicit ⛔ set in the
@@ -311,6 +375,10 @@ object Engine {
 
     fun isCritical(context: Context, pkg: String): Boolean {
         if (pkg == "com.android.systemui") return true
+        // system extension package (A14/15): hosts autofill + input-method
+        // helper windows — its a11y events kept a budget-out wall glued over
+        // the PIN dialog and keyboard on a real device
+        if (pkg == "com.google.android.ext.services") return true
 
         if (criticalCache.isEmpty()) {
             val pm = context.packageManager

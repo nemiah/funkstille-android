@@ -12,14 +12,31 @@
         android:background="@drawable/bg_gradient"
         android:padding="32dp">
 
-        <TextView
-            android:id="@+id/title"
+        <!-- wordmark: big lotus, title underneath, both centered -->
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/app_name"
-            android:textSize="36sp"
-            android:textStyle="bold"
-            android:paddingBottom="24dp" />
+            android:orientation="vertical"
+            android:layout_gravity="center_horizontal"
+            android:gravity="center_horizontal"
+            android:paddingTop="48dp"
+            android:paddingBottom="24dp">
+
+            <ImageView
+                android:layout_width="92dp"
+                android:layout_height="92dp"
+                android:src="@drawable/ic_lotus"
+                android:contentDescription="@string/app_name" />
+
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/app_name"
+                android:textSize="36sp"
+                android:textStyle="bold"
+                android:paddingTop="10dp" />
+        </LinearLayout>
 
         <!-- ============ Pairing ============ -->
         <LinearLayout
@@ -77,7 +94,16 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <!-- ===== Screen time block: heading → bar → budget/remaining ===== -->
+                        <!-- silences a find-my-phone ring without opening anything else -->
+            <Button
+                android:id="@+id/buttonStopRing"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="16sp"
+                android:text="@string/stop_ring"
+                android:visibility="gone" />
+
+<!-- ===== Screen time block: heading → bar → budget/remaining ===== -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -182,6 +208,7 @@
                 android:textSize="13sp"
                 android:textColor="#AAB6C2"
                 android:paddingBottom="12dp" />
+
 
             <Button
                 android:id="@+id/buttonSync"
